@@ -46,8 +46,18 @@ app URLs (for example `/portal/`), scan those too.
 
 ## 2. Confirm patch level on the host
 
-Ask the user (or use their patch-management, vulnerability-scanner or EDR tool)
-for each `AFFECTED_STACK` / `POSSIBLE` host:
+If you can run commands on the server, run the read-only host check as
+Administrator; it covers this step and most of step 3:
+
+    powershell -ExecutionPolicy Bypass -File scripts\nemesiis_host_check.ps1 -Json
+
+Read `patch_verdict` per CVE and `compromise_verdict` (`SIGNALS_FOUND`, `REVIEW`,
+`NONE_FOUND`, `NOT_CHECKED`), and `process_log_covers_from` for how far back the
+hunt reached. `KB_NOT_FOUND` can mean a later .NET update replaced it: confirm in
+the user's patch tool before calling the server unpatched.
+
+Otherwise ask the user (or use their patch-management, vulnerability-scanner or
+EDR tool) for each `AFFECTED_STACK` / `POSSIBLE` host:
 
 - Windows Server version and .NET Framework version.
 - Whether the December 8 2026 .NET Framework update is installed, and whether the
@@ -69,16 +79,22 @@ Use whatever EDR or SIEM the user has; write the query in its language. Look in
 the IIS worker process (`w3wp.exe`) tree, from the first exposure date onward.
 
 Strong signals:
-- `w3wp.exe` starting `vbc.exe` (the VB compiler), often in pairs.
+- `w3wp.exe` starting `vbc.exe` (the VB compiler), often in pairs. Normal ASP.NET
+  also does this once per VB.NET page on first request or after a change, with a
+  command line pointing into `Temporary ASP.NET Files`. It is suspicious when the
+  site has no VB.NET pages or nothing was deployed at that time.
 - `NEMESIIS` or `__NEM_` anywhere in the `w3wp.exe` process tree.
+- From our lab, not the sources: the same strings inside a compiled
+  `App_Web_*.dll` under `Temporary ASP.NET Files`, where an injected page would
+  be compiled.
 - A scheduled task named `MicrosoftEdgeUpdateTask` followed by 4 hex characters.
   Real Edge tasks are named `MicrosoftEdgeUpdateTaskMachineCore` or `MicrosoftEdgeUpdateTaskMachineUA`
   (sometimes followed by a GUID); check who created it.
+- `certutil` downloading `GodPotato-NET4.exe`, or a `GodPotato*` file on the server.
 
 Supporting signals (legacy apps can do some of these legitimately; read the command line):
 - `w3wp.exe` starting `cmd.exe`, `powershell.exe` or `whoami.exe`.
-- `certutil` downloading files, especially `GodPotato-NET4.exe`.
-- GodPotato, coinminers, NukeRAT, Invoke-ConPtyShell, Cygwin binaries on the host.
+- Coinminers, NukeRAT, Invoke-ConPtyShell, Cygwin binaries on the host.
 
 IIS logs record the URL, status and User-Agent, but never the request body, so
 web logs alone rarely show the payload. If the user has no EDR, say the host is

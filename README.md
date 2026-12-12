@@ -15,7 +15,7 @@ we do now.
 |---|---|
 | `README.md` | How to use the pack, and how we validated it |
 | `SKILL.md` | The method as an agent skill. Copy the pack folder into any agent that loads `SKILL.md` skills |
-| `scripts/` | Standalone checks. Python standard library only |
+| `scripts/` | Standalone checks: Python standard library for remote checks, Windows PowerShell 5.1 for checks run on the host |
 | `references/` | Confirmed facts, updates and host indicators, each with a source |
 | `tests/` | Synthetic lab: mock servers for each real-world case, asserting the check's verdict |
 
