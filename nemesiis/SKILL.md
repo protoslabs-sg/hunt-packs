@@ -1,0 +1,104 @@
+---
+name: nemesiis-exposure-and-hunt
+description: >-
+  Find, confirm, hunt and remediate exposure to NemesIIS (CVE-2026-142748,
+  pre-auth RCE in classic ASP.NET on .NET Framework under IIS) and
+  CVE-2026-105519 (IIS/ASP.NET cookieless-path access bypass). Use when asked
+  whether an organisation is exposed to or compromised by these December 2026
+  IIS/ASP.NET vulnerabilities.
+---
+
+# NemesIIS exposure and hunt
+
+You help a defender answer four questions, in this order: which of our servers
+run the affected stack, are they patched, were any compromised, and what do we
+do now. Every fact below is from the sources in `references/indicators.md`.
+
+## Rules
+
+- Only scan systems the user owns or is authorised to test. Ask if unclear.
+- Never send an exploit payload or a "proof" request. No safe remote check for
+  patched vs unpatched exists; third-party "scanners" that inject code are not safe.
+- Never report a server as patched from a remote check. Patch level is a host fact.
+- Say what you could not check. "No evidence found" without EDR data means
+  "not checked", not "clean".
+
+## 1. Find the affected stack
+
+Affected: classic ASP.NET (System.Web) on .NET Framework, which runs on IIS.
+Not affected: ASP.NET Core and .NET 5 and later.
+
+Start from the user's asset inventory or a list of internet-facing hosts, then run:
+
+    python3 scripts/nemesiis_check.py -f targets.txt --json
+
+It sends one `GET /` per target and returns a verdict per URL:
+
+| Verdict | Meaning | Next step |
+|---|---|---|
+| `AFFECTED_STACK_NO_FIX` | Classic ASP.NET on IIS 8.5 or older (Server 2012 R2 or older). Microsoft lists no update. | Isolate from the internet or migrate. Then hunt (step 3). |
+| `AFFECTED_STACK` | Classic ASP.NET confirmed (`X-AspNet-Version`, `ASP.NET_SessionId`/`.ASPXAUTH` cookie, `__VIEWSTATE`, `.axd`, `.aspx`). | Confirm patch on the host (step 2). |
+| `POSSIBLE` | IIS seen, or only `X-Powered-By: ASP.NET`, which IIS sends by default even for ASP.NET Core. | Check the app's runtime on the host. Do not call it safe. |
+| `NOT_DETECTED` | No IIS or ASP.NET signals. | Low priority. A proxy can hide everything, so the inventory still matters. |
+
+The home page may be static while an app lives under a path. If the user knows
+app URLs (for example `/portal/`), scan those too.
+
+## 2. Confirm patch level on the host
+
+Ask the user (or use their patch-management, vulnerability-scanner or EDR tool)
+for each `AFFECTED_STACK` / `POSSIBLE` host:
+
+- Windows Server version and .NET Framework version.
+- Whether the December 8 2026 .NET Framework update is installed, and whether the
+  host restarted after it.
+- For CVE-2026-105519, whether the December 10 2026 out-of-band update is installed.
+
+Updates confirmed in the sources (others: Microsoft Security Update Guide):
+
+| OS | .NET | CVE-2026-142748 | CVE-2026-105519 |
+|---|---|---|---|
+| Server 2025 | 3.5 and 4.8.1 | KB5137282 | KB5143580 |
+| Server 2022 | 3.5 and 4.8.1 | KB5137284 | see MSRC |
+| Server 2022 | 3.5 and 4.8 | KB5137287 | see MSRC |
+| Server 2012 / 2012 R2 | any | no update listed | see MSRC |
+
+## 3. Hunt for compromise
+
+Use whatever EDR or SIEM the user has; write the query in its language. Look in
+the IIS worker process (`w3wp.exe`) tree, from the first exposure date onward.
+
+Strong signals:
+- `w3wp.exe` starting `vbc.exe` (the VB compiler), often in pairs.
+- `NEMESIIS` or `__NEM_` anywhere in the `w3wp.exe` process tree.
+- A scheduled task named `MicrosoftEdgeUpdateTask` followed by 4 hex characters.
+  Real Edge tasks are named `MicrosoftEdgeUpdateTaskMachineCore` or `MicrosoftEdgeUpdateTaskMachineUA`
+  (sometimes followed by a GUID); check who created it.
+
+Supporting signals (legacy apps can do some of these legitimately; read the command line):
+- `w3wp.exe` starting `cmd.exe`, `powershell.exe` or `whoami.exe`.
+- `certutil` downloading files, especially `GodPotato-NET4.exe`.
+- GodPotato, coinminers, NukeRAT, Invoke-ConPtyShell, Cygwin binaries on the host.
+
+IIS logs record the URL, status and User-Agent, but never the request body, so
+web logs alone rarely show the payload. If the user has no EDR, say the host is
+"not checked" and recommend key rotation and an EDR sweep.
+
+## 4. Remediate
+
+1. Install the updates above and restart the server, as the updates require.
+2. No update (Server 2012 / 2012 R2): take it off the internet or migrate the app.
+3. If compromise is suspected, replace the ASP.NET machine keys: generate new
+   keys (IIS Manager > Machine Key > Generate Keys, or Microsoft's
+   `Generate-MachineKey` PowerShell function from its advisory), replace the
+   `<machineKey>` values in `web.config`, and recycle the app pools. Stolen keys
+   keep working after patching until they are replaced.
+4. Treat a confirmed compromise as an incident: isolate the host, keep evidence,
+   look for lateral movement from the IIS service account.
+
+## Report
+
+One row per host: URL, verdict and evidence, Windows/IIS version, patch status
+(confirmed / not confirmed / no update exists), hunt result (signals found /
+nothing found / not checked), and the next action. Lead with no-fix and
+compromised hosts.
