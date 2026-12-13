@@ -7,7 +7,7 @@ we do now.
 
 | Pack | Covers | Status | Last verified |
 |---|---|---|---|
-| [nemesiis](nemesiis/) | CVE-2026-142748 (NemesIIS), CVE-2026-105519: IIS / classic ASP.NET | Verified | 2026-12-12 |
+| [nemesiis](nemesiis/) | CVE-2026-142748 (NemesIIS), CVE-2026-105519: IIS / classic ASP.NET | Verified | 2026-12-13 |
 
 ## What is in a pack
 

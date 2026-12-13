@@ -71,6 +71,10 @@ Updates confirmed in the sources (others: Microsoft Security Update Guide):
 | Server 2025 | 3.5 and 4.8.1 | KB5137282 | KB5143580 |
 | Server 2022 | 3.5 and 4.8.1 | KB5137284 | see MSRC |
 | Server 2022 | 3.5 and 4.8 | KB5137287 | see MSRC |
+| Server 2019 | 3.5 and 4.8 | KB5137289 (TrustedSec) | see MSRC |
+| Server 2019 | 3.5, 4.6.2 to 4.7.2 | KB5137290 (TrustedSec) | see MSRC |
+| Server 2016 | 4.8 | KB5137295 (TrustedSec) | see MSRC |
+| Server 2016 | 3.5, 4.6.2 to 4.7.2 | KB5134786 (TrustedSec) | see MSRC |
 | Server 2012 / 2012 R2 | any | no update listed | see MSRC |
 
 ## 3. Hunt for compromise
@@ -84,17 +88,23 @@ Strong signals:
   command line pointing into `Temporary ASP.NET Files`. It is suspicious when the
   site has no VB.NET pages or nothing was deployed at that time.
 - `NEMESIIS` or `__NEM_` anywhere in the `w3wp.exe` process tree.
+- Command output files named `o_` + 6 characters + `.txt`, or a `set /a` arithmetic
+  check run by `cmd.exe` under `w3wp.exe`.
+- New web shells named `_vti_` + 6 hex characters + `.aspx`.
 - From our lab, not the sources: the same strings inside a compiled
   `App_Web_*.dll` under `Temporary ASP.NET Files`, where an injected page would
   be compiled.
 - A scheduled task named `MicrosoftEdgeUpdateTask` followed by 4 hex characters.
   Real Edge tasks are named `MicrosoftEdgeUpdateTaskMachineCore` or `MicrosoftEdgeUpdateTaskMachineUA`
-  (sometimes followed by a GUID); check who created it.
-- `certutil` downloading `GodPotato-NET4.exe`, or a `GodPotato*` file on the server.
+; check who created it, and look for `MicrosoftEdgeUpdate.cmd` or `<8 hex>_svc.cmd`.
+- `certutil` downloading `GodPotato-NET4.exe`, or a `GodPotato*` or `C:\Windows\Temp\gp.exe` file on the server.
+- Traffic to the network indicators in `references/indicators.md`, or files matching its hashes.
 
 Supporting signals (legacy apps can do some of these legitimately; read the command line):
 - `w3wp.exe` starting `cmd.exe`, `powershell.exe` or `whoami.exe`.
 - Coinminers, NukeRAT, Invoke-ConPtyShell, Cygwin binaries on the host.
+- An IIS module installed recently (`appcmd list modules`); the sources recommend
+  reviewing modules for persistence.
 
 IIS logs record the URL, status and User-Agent, but never the request body, so
 web logs alone rarely show the payload. If the user has no EDR, say the host is
