@@ -1,0 +1,7 @@
+// NemesIIS - GodPotato download or execution (strong)
+// Sigma: 9bea2dfa-6977-42e1-ac87-f41e81a6904b. Microsoft Sentinel, ASIM process events.
+imProcessCreate
+| where ((TargetProcessName endswith @"\certutil.exe" or TargetProcessFileOriginalName =~ "CertUtil.exe")
+         and (TargetProcessCommandLine contains "GodPotato" or TargetProcessCommandLine contains @"\Windows\Temp\gp.exe"))
+    or TargetProcessName contains @"\GodPotato"
+    or TargetProcessName endswith @"\Windows\Temp\gp.exe"

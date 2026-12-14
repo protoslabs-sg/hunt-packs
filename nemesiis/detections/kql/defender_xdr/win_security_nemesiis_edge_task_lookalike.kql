@@ -1,0 +1,6 @@
+// NemesIIS - scheduled task mimicking Microsoft Edge Update registered (strong)
+// Sigma: 93006f7d-354c-428d-ae28-7f0708828ec0 (Security 4698; here the Defender equivalent)
+DeviceEvents
+| where ActionType == "ScheduledTaskCreated"
+| extend TaskName = tostring(AdditionalFields.TaskName)
+| where TaskName matches regex @"(?i)\\MicrosoftEdgeUpdateTask[0-9a-f]{4}$"

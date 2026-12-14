@@ -1,0 +1,6 @@
+// NemesIIS - IIS worker process starts the VB.NET compiler (medium)
+// Sigma: 867bcd97-089a-43e1-a5f4-ddb5b98237f7
+// Normal once per VB.NET page on first request or after a change; suspicious on a server with
+// no VB.NET code, outside deploys, or in close pairs. Run the host check where it fires.
+DeviceProcessEvents
+| where InitiatingProcessFileName =~ "w3wp.exe" and FileName =~ "vbc.exe"

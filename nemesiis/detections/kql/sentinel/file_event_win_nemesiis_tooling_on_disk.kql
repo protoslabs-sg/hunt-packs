@@ -1,0 +1,7 @@
+// NemesIIS - reported post-exploitation tooling written to disk (medium)
+// Sigma: 4da78294-3a06-4d23-ba84-0e5b76ea849f. Microsoft Sentinel, ASIM file events.
+// Invoke-ConPtyShell, NukeRAT, Cygwin: also used legitimately, so confirm they are expected.
+imFileEvent
+| where EventType == "FileCreated"
+| where TargetFilePath contains @"\Invoke-ConPtyShell" or TargetFilePath contains "NukeRAT"
+    or TargetFilePath startswith @"C:\cygwin\" or TargetFilePath startswith @"C:\cygwin64\"

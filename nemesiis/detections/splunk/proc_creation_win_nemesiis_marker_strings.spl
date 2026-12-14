@@ -1,0 +1,7 @@
+``` NemesIIS - payload marker strings in the w3wp.exe process tree (strong). Sigma: a1b2239f-1232-4d95-923e-0ef8f72aab4e
+    Reads Sysmon event 1 and Security 4688 (Sysmon, XML and classic field names).
+    Case-sensitive, as published, so the pack's own lower-case nemesiis_* scripts do not trigger it. ```
+(source="*WinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=1) OR (source="*WinEventLog:Security" EventCode=4688)
+| eval Image=coalesce(Image, NewProcessName, New_Process_Name), ParentImage=coalesce(ParentImage, ParentProcessName, Creator_Process_Name), CommandLine=coalesce(CommandLine, Process_Command_Line)
+| where (match(ParentImage, "(?i)\\\\w3wp\\.exe$") AND match(CommandLine, "NEMESIIS|__NEM_"))
+    OR match(ParentCommandLine, "NEMESIIS|__NEM_")

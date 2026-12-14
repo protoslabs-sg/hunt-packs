@@ -1,0 +1,7 @@
+// NemesIIS - GodPotato download or execution (strong)
+// Sigma: 9bea2dfa-6977-42e1-ac87-f41e81a6904b
+DeviceProcessEvents
+| where ((FileName =~ "certutil.exe" or ProcessVersionInfoOriginalFileName =~ "CertUtil.exe")
+         and (ProcessCommandLine contains "GodPotato" or ProcessCommandLine contains @"\Windows\Temp\gp.exe"))
+    or FolderPath contains @"\GodPotato"
+    or FolderPath endswith @"\Windows\Temp\gp.exe"

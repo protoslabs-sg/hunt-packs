@@ -1,0 +1,10 @@
+// NemesIIS - IIS worker process starts an unusual child (medium)
+// Sigma: a179db7c-85b8-468b-9d3d-bcbae61b9cb0. Microsoft Sentinel, ASIM process events.
+// Anything but the ASP.NET helpers and the tools the other rules cover. Some apps start helpers; check it.
+imProcessCreate
+| where ActingProcessName endswith @"\w3wp.exe"
+| extend TargetFile = tolower(tostring(split(TargetProcessName, @"\")[-1]))
+| where TargetFile !in ("csc.exe", "vbc.exe", "cvtres.exe", "conhost.exe", "werfault.exe",
+    "certutil.exe", "bitsadmin.exe", "curl.exe", "cmd.exe", "powershell.exe", "pwsh.exe", "whoami.exe",
+    "rundll32.exe", "mshta.exe", "net.exe", "net1.exe", "schtasks.exe", "wscript.exe", "cscript.exe",
+    "regsvr32.exe", "bash.exe")

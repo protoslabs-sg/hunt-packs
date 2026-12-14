@@ -17,6 +17,7 @@ we do now.
 | `SKILL.md` | The method as an agent skill. Copy the pack folder into any agent that loads `SKILL.md` skills |
 | `scripts/` | Standalone checks: Python standard library for remote checks, Windows PowerShell 5.1 for checks run on the host |
 | `references/` | Confirmed facts, updates and host indicators, each with a source |
+| `detections/` | Hunting rules built from `references/`: Sigma, KQL and Splunk SPL, where the pack has them |
 | `tests/` | Synthetic lab: mock servers for each real-world case, asserting the check's verdict |
 
 ## Rules every pack follows

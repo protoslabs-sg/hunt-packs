@@ -1,0 +1,5 @@
+// NemesIIS - IIS worker process starts a download tool (strong)
+// Sigma: 9c51f37e-61ed-481a-b387-f179e1e2f336
+DeviceProcessEvents
+| where InitiatingProcessFileName =~ "w3wp.exe"
+| where FileName in~ ("certutil.exe", "bitsadmin.exe", "curl.exe")

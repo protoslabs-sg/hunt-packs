@@ -1,0 +1,39 @@
+title: NemesIIS - GodPotato Download or Execution
+id: 9bea2dfa-6977-42e1-ac87-f41e81a6904b
+status: experimental
+description: |
+  Detects certutil.exe downloading GodPotato-NET4.exe, or GodPotato running, including
+  as C:\Windows\Temp\gp.exe. Used after NemesIIS (CVE-2026-142748) exploitation to
+  escalate privileges from the IIS application pool identity.
+  Pack grading: strong (host check: SIGNALS_FOUND when w3wp.exe starts certutil, or for a
+  GodPotato* file).
+references:
+  - https://www.huntress.com/blog/nemesiis-exploitation-iis-aspnet
+  - https://github.com/BeichenDream/GodPotato
+author: Protos Labs
+date: 2026-12-14
+tags:
+  - attack.privilege-escalation
+  - attack.t1134.001
+  - attack.command-and-control
+  - attack.t1105
+  - cve.2026-142748
+  - detection.emerging-threats
+logsource:
+  category: process_creation
+  product: windows
+detection:
+  selection_certutil_img:
+    - Image|endswith: '\certutil.exe'
+    - OriginalFileName: 'CertUtil.exe'
+  selection_certutil_cli:
+    CommandLine|contains:
+      - 'GodPotato'
+      - '\Windows\Temp\gp.exe'
+  selection_run:
+    - Image|contains: '\GodPotato'
+    - Image|endswith: '\Windows\Temp\gp.exe'
+  condition: all of selection_certutil_* or selection_run
+falsepositives:
+  - Authorised penetration testing
+level: high

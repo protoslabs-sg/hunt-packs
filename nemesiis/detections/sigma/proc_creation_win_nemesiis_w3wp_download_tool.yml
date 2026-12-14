@@ -1,0 +1,33 @@
+title: NemesIIS - IIS Worker Process Starts a Download Tool
+id: 9c51f37e-61ed-481a-b387-f179e1e2f336
+status: experimental
+description: |
+  Detects w3wp.exe starting certutil.exe, bitsadmin.exe or curl.exe. After NemesIIS
+  (CVE-2026-142748) exploitation certutil fetches GodPotato onto the IIS server
+  (Huntress); the host check treats bitsadmin and curl the same way.
+  Pack grading: strong (host check: SIGNALS_FOUND).
+references:
+  - https://www.huntress.com/blog/nemesiis-exploitation-iis-aspnet
+author: Protos Labs
+date: 2026-12-14
+tags:
+  - attack.command-and-control
+  - attack.t1105
+  - attack.persistence
+  - attack.t1505.003
+  - cve.2026-142748
+  - detection.emerging-threats
+logsource:
+  category: process_creation
+  product: windows
+detection:
+  selection:
+    ParentImage|endswith: '\w3wp.exe'
+    Image|endswith:
+      - '\certutil.exe'
+      - '\bitsadmin.exe'
+      - '\curl.exe'
+  condition: selection
+falsepositives:
+  - Unknown
+level: high

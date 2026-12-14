@@ -1,0 +1,9 @@
+// NemesIIS - IIS worker process starts a shell or recon tool (medium)
+// Sigma: 851a3e24-4afb-41f1-bd46-87424966c8bc. Microsoft Sentinel, ASIM process events.
+// Some legacy applications shell out by design; read the command line.
+imProcessCreate
+| where ActingProcessName endswith @"\w3wp.exe"
+| extend TargetFile = tolower(tostring(split(TargetProcessName, @"\")[-1]))
+| where TargetFile in ("cmd.exe", "powershell.exe", "pwsh.exe", "whoami.exe", "rundll32.exe",
+    "mshta.exe", "net.exe", "net1.exe", "schtasks.exe", "wscript.exe", "cscript.exe",
+    "regsvr32.exe", "bash.exe")

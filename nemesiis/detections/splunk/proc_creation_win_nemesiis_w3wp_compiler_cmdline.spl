@@ -1,0 +1,7 @@
+``` NemesIIS - IIS worker process starts a compiler outside a page compile (strong). Sigma: 7ddde0bb-1a55-4d55-baff-009dfae0f22f
+    Reads Sysmon event 1 and Security 4688 (Sysmon, XML and classic field names).
+    By default a page compile points into Temporary ASP.NET Files (our lab measurement). Events without a command line are left out. ```
+(source="*WinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=1) OR (source="*WinEventLog:Security" EventCode=4688)
+| eval Image=coalesce(Image, NewProcessName, New_Process_Name), ParentImage=coalesce(ParentImage, ParentProcessName, Creator_Process_Name), CommandLine=coalesce(CommandLine, Process_Command_Line)
+| search ParentImage="*\\w3wp.exe" Image IN ("*\\csc.exe", "*\\vbc.exe")
+| where len(CommandLine) > 0 AND NOT match(CommandLine, "(?i)Temporary ASP\\.NET Files")

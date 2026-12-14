@@ -79,14 +79,17 @@ Updates confirmed in the sources (others: Microsoft Security Update Guide):
 
 ## 3. Hunt for compromise
 
-Use whatever EDR or SIEM the user has; write the query in its language. Look in
+Use whatever EDR or SIEM the user has. `detections/` has ready rules for Sigma,
+Defender XDR, Microsoft Sentinel and Splunk, graded strong, medium or lead as below
+(README section 3); use those, or write the query in the user's tool's language. Look in
 the IIS worker process (`w3wp.exe`) tree, from the first exposure date onward.
 
 Strong signals:
 - `w3wp.exe` starting `vbc.exe` (the VB compiler), often in pairs. Normal ASP.NET
   also does this once per VB.NET page on first request or after a change, with a
-  command line pointing into `Temporary ASP.NET Files`. It is suspicious when the
-  site has no VB.NET pages or nothing was deployed at that time.
+  command line pointing into `Temporary ASP.NET Files`. It is strong when the site
+  has no VB.NET pages (the host check tells you); otherwise compare it with deploy
+  times.
 - `NEMESIIS` or `__NEM_` anywhere in the `w3wp.exe` process tree.
 - Command output files named `o_` + 6 characters + `.txt`, or a `set /a` arithmetic
   check run by `cmd.exe` under `w3wp.exe`.
@@ -95,10 +98,13 @@ Strong signals:
   `App_Web_*.dll` under `Temporary ASP.NET Files`, where an injected page would
   be compiled.
 - A scheduled task named `MicrosoftEdgeUpdateTask` followed by 4 hex characters.
-  Real Edge tasks are named `MicrosoftEdgeUpdateTaskMachineCore` or `MicrosoftEdgeUpdateTaskMachineUA`
-; check who created it, and look for `MicrosoftEdgeUpdate.cmd` or `<8 hex>_svc.cmd`.
+  Real Edge tasks are named `MicrosoftEdgeUpdateTaskMachineCore` or `MicrosoftEdgeUpdateTaskMachineUA`,
+  sometimes followed by a `{GUID}`; check who created it, and look for `MicrosoftEdgeUpdate.cmd` or `<8 hex>_svc.cmd`.
 - `certutil` downloading `GodPotato-NET4.exe`, or a `GodPotato*` or `C:\Windows\Temp\gp.exe` file on the server.
-- Traffic to the network indicators in `references/indicators.md`, or files matching its hashes.
+- Files matching the hashes in `references/indicators.md`.
+
+Leads (addresses change hands; confirm with other evidence):
+- Traffic to the IP addresses or domains in `references/indicators.md`.
 
 Supporting signals (legacy apps can do some of these legitimately; read the command line):
 - `w3wp.exe` starting `cmd.exe`, `powershell.exe` or `whoami.exe`.

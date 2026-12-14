@@ -1,0 +1,36 @@
+title: NemesIIS - Reported Post-Exploitation Tooling Written to Disk
+id: 4da78294-3a06-4d23-ba84-0e5b76ea849f
+status: experimental
+description: |
+  Detects Invoke-ConPtyShell, NukeRAT or a Cygwin installation (C:\cygwin or C:\cygwin64)
+  being written to disk. Huntress reported these after NemesIIS (CVE-2026-142748)
+  exploitation; all are also used legitimately, so confirm they are expected.
+  GodPotato is covered by the post-exploitation files rule.
+  Pack grading: medium (host check: REVIEW).
+references:
+  - https://www.huntress.com/blog/nemesiis-exploitation-iis-aspnet
+author: Protos Labs
+date: 2026-12-14
+tags:
+  - attack.execution
+  - attack.t1059.001
+  - attack.command-and-control
+  - attack.t1219
+  - cve.2026-142748
+  - detection.emerging-threats
+logsource:
+  category: file_event
+  product: windows
+detection:
+  selection_name:
+    TargetFilename|contains:
+      - '\Invoke-ConPtyShell'
+      - 'NukeRAT'
+  selection_cygwin:
+    TargetFilename|startswith:
+      - 'C:\cygwin\'
+      - 'C:\cygwin64\'
+  condition: 1 of selection_*
+falsepositives:
+  - Administrators or developers using Cygwin or the same open-source tools
+level: medium

@@ -1,0 +1,40 @@
+title: NemesIIS - IIS Worker Process Starts a Compiler Outside a Page Compile
+id: 7ddde0bb-1a55-4d55-baff-009dfae0f22f
+status: experimental
+description: |
+  Detects w3wp.exe starting csc.exe or vbc.exe with a command line that does not point
+  into Temporary ASP.NET Files. By default a classic ASP.NET page compile does (our lab
+  measurement, references/indicators.md); any other compile by the IIS worker process
+  is not how ASP.NET builds pages. Events without a
+  command line are left out, as the host check does.
+  Pack grading: strong (host check: SIGNALS_FOUND).
+references:
+  - https://www.huntress.com/blog/nemesiis-exploitation-iis-aspnet
+  - https://trustedsec.com/blog/nemesiis-detection-and-response
+author: Protos Labs
+date: 2026-12-14
+tags:
+  - attack.initial-access
+  - attack.t1190
+  - attack.stealth
+  - attack.t1027.004
+  - cve.2026-142748
+  - detection.emerging-threats
+logsource:
+  category: process_creation
+  product: windows
+detection:
+  selection:
+    ParentImage|endswith: '\w3wp.exe'
+    Image|endswith:
+      - '\csc.exe'
+      - '\vbc.exe'
+  filter_page_compile:
+    CommandLine|contains: 'Temporary ASP.NET Files'
+  filter_not_logged:
+    - CommandLine: null
+    - CommandLine: ''
+  condition: selection and not 1 of filter_*
+falsepositives:
+  - An application configured with a custom compilation tempDirectory outside Temporary ASP.NET Files
+level: high

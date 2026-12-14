@@ -35,7 +35,7 @@ not confirmed and is deliberately left out.
 | `NEMESIIS` or `__NEM_` in the `w3wp.exe` process tree | strong | Seen in some payloads, not all. Huntress reports `NEMESIIS-RCE` and `NEMESIIS-CMD-BEGIN` / `-END`; TrustedSec lists `NEMESIIS-RCE` / `NEMESIIS-END` |
 | Command output written to `o_` + 6 characters + `.txt`, and a `set /a` arithmetic canary | strong | How the payloads check and return command results (Huntress) |
 | Web shells named `_vti_` + 6 hex characters + `.aspx` | strong | Planted after exploitation (Huntress) |
-| Scheduled task `MicrosoftEdgeUpdateTask` + 4 hex chars | strong | Persistence, with `MicrosoftEdgeUpdate.cmd` or `<8 hex>_svc.cmd` scripts. Legitimate Edge tasks are `MicrosoftEdgeUpdateTaskMachineCore` / `...MachineUA` |
+| Scheduled task `MicrosoftEdgeUpdateTask` + 4 hex chars | strong | Persistence, with `MicrosoftEdgeUpdate.cmd` or `<8 hex>_svc.cmd` scripts. Legitimate Edge tasks are `MicrosoftEdgeUpdateTaskMachineCore` / `...MachineUA`, which can end in a `{GUID}` (lab measurement below) |
 | `w3wp.exe` starts `cmd.exe`, `powershell.exe`, `whoami.exe` | medium | Some legacy apps shell out; read the command line |
 | `certutil` fetching `GodPotato-NET4.exe` | strong | Privilege escalation from the app pool identity. Downloaded from GitHub and saved as `C:\Windows\Temp\gp.exe` (Huntress); a `GodPotato*` or `gp.exe` file on the server is what that download leaves |
 | GodPotato, coinminers, NukeRAT, Invoke-ConPtyShell, Cygwin | medium | Post-exploitation tooling reported by Huntress. NukeRAT (an open-source red-team C2 framework) was delivered from `kaquanhao.oss-cn-hongkong.aliyuncs.com` |
@@ -92,6 +92,15 @@ Not from the sources below.
 - Compiler source and `.cmdline` files are deleted after the compile; the
   compiled `App_Web_*.dll` stays. Method names in it are stored as plain text and
   string literals as UTF-16, so search both.
+
+Added 2026-12-14, same server, with Microsoft Defender Antivirus on (no Defender for Endpoint):
+
+- The real Edge update tasks are named `MicrosoftEdgeUpdateTaskMachineCore{<GUID>}` and
+  `MicrosoftEdgeUpdateTaskMachineUA{<GUID>}`. Neither matches `MicrosoftEdgeUpdateTask` + 4 hex.
+- Defender Antivirus blocked two stand-ins before they ran: `cmd.exe` under `w3wp.exe` echoing
+  `NEMESIIS-CMD-BEGIN` (`Trojan:Win32/SuspWebShellz.D!MTB`), and `certutil -urlcache` fetching a
+  file named `GodPotato-NET4.exe` (`Trojan:Win32/Ceprolad.A`). Sysmon recorded no process for
+  either; Security 4688 recorded both, with their command lines.
 
 ## Remote checks
 

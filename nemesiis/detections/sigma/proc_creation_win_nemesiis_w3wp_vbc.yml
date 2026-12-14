@@ -1,0 +1,34 @@
+title: NemesIIS - IIS Worker Process Starts the VB.NET Compiler
+id: 867bcd97-089a-43e1-a5f4-ddb5b98237f7
+status: experimental
+description: |
+  Detects w3wp.exe starting vbc.exe. NemesIIS (CVE-2026-142748) exploitation compiles
+  injected VB code, often as two vbc.exe starts close together. Classic ASP.NET also
+  starts vbc.exe once per VB.NET page on its first request and after it changes, so a
+  hit matters most on a server with no VB.NET code or with no deployment at that time.
+  Pack grading: the host check rates it strong (SIGNALS_FOUND) when the server has no
+  VB.NET code and informational when it has some; logs alone cannot tell, so run the
+  host check on any server this rule fires on.
+references:
+  - https://www.huntress.com/blog/nemesiis-exploitation-iis-aspnet
+  - https://trustedsec.com/blog/nemesiis-detection-and-response
+author: Protos Labs
+date: 2026-12-14
+tags:
+  - attack.initial-access
+  - attack.t1190
+  - attack.stealth
+  - attack.t1027.004
+  - cve.2026-142748
+  - detection.emerging-threats
+logsource:
+  category: process_creation
+  product: windows
+detection:
+  selection:
+    ParentImage|endswith: '\w3wp.exe'
+    Image|endswith: '\vbc.exe'
+  condition: selection
+falsepositives:
+  - First request to, or a change to, a VB.NET page in a classic ASP.NET application
+level: medium

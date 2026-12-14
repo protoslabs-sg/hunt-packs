@@ -1,0 +1,7 @@
+``` NemesIIS - scheduled task mimicking Microsoft Edge Update created with schtasks.exe (strong). Sigma: 2e029f04-a519-4519-9bb6-7236bfeac430
+    Reads Sysmon event 1 and Security 4688 (Sysmon, XML and classic field names).
+    Real Edge tasks are MicrosoftEdgeUpdateTaskMachineCore and ...MachineUA, sometimes followed by a {GUID}. ```
+(source="*WinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=1) OR (source="*WinEventLog:Security" EventCode=4688)
+| eval Image=coalesce(Image, NewProcessName, New_Process_Name), ParentImage=coalesce(ParentImage, ParentProcessName, Creator_Process_Name), CommandLine=coalesce(CommandLine, Process_Command_Line)
+| search (Image="*\\schtasks.exe" OR OriginalFileName="schtasks.exe") CommandLine="*/create*"
+| where match(CommandLine, "(?i)MicrosoftEdgeUpdateTask[0-9a-f]{4}([\\s\"]|$)")

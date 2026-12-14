@@ -1,0 +1,5 @@
+``` NemesIIS - IIS worker process starts a download tool (strong). Sigma: 9c51f37e-61ed-481a-b387-f179e1e2f336
+    Reads Sysmon event 1 and Security 4688 (Sysmon, XML and classic field names). ```
+(source="*WinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=1) OR (source="*WinEventLog:Security" EventCode=4688)
+| eval Image=coalesce(Image, NewProcessName, New_Process_Name), ParentImage=coalesce(ParentImage, ParentProcessName, Creator_Process_Name), CommandLine=coalesce(CommandLine, Process_Command_Line)
+| search ParentImage="*\\w3wp.exe" Image IN ("*\\certutil.exe", "*\\bitsadmin.exe", "*\\curl.exe")

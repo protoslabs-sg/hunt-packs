@@ -1,0 +1,6 @@
+// NemesIIS - command canary or output file under the IIS worker process (strong)
+// Sigma: f62d96b3-4e43-4f96-b125-8209e4e95ee4
+DeviceProcessEvents
+| where InitiatingProcessFileName =~ "w3wp.exe" and FileName =~ "cmd.exe"
+| where ProcessCommandLine contains "set /a"
+    or ProcessCommandLine matches regex @"(?i)(^|[\\\s>""])o_[^\\\s""]{6}\.txt"

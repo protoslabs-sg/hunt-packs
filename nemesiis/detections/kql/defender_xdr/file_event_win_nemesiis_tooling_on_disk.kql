@@ -1,0 +1,7 @@
+// NemesIIS - reported post-exploitation tooling written to disk (medium)
+// Sigma: 4da78294-3a06-4d23-ba84-0e5b76ea849f
+// Invoke-ConPtyShell, NukeRAT, Cygwin: also used legitimately, so confirm they are expected.
+DeviceFileEvents
+| where ActionType == "FileCreated"
+| where FolderPath contains @"\Invoke-ConPtyShell" or FolderPath contains "NukeRAT"
+    or FolderPath startswith @"C:\cygwin\" or FolderPath startswith @"C:\cygwin64\"

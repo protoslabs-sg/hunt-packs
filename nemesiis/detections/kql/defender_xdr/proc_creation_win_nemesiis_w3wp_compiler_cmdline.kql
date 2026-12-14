@@ -1,0 +1,6 @@
+// NemesIIS - IIS worker process starts a compiler outside a page compile (strong)
+// Sigma: 7ddde0bb-1a55-4d55-baff-009dfae0f22f
+// By default a page compile points into Temporary ASP.NET Files (our lab measurement). Events without a command line are left out.
+DeviceProcessEvents
+| where InitiatingProcessFileName =~ "w3wp.exe" and FileName in~ ("csc.exe", "vbc.exe")
+| where isnotempty(ProcessCommandLine) and ProcessCommandLine !contains "Temporary ASP.NET Files"

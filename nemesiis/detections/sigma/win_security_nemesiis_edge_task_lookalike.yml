@@ -1,0 +1,31 @@
+title: NemesIIS - Scheduled Task Mimicking Microsoft Edge Update Registered
+id: 93006f7d-354c-428d-ae28-7f0708828ec0
+status: experimental
+description: |
+  Detects Security event 4698 for a task named MicrosoftEdgeUpdateTask followed by four
+  hex characters, the persistence used after NemesIIS (CVE-2026-142748) exploitation.
+  Catches tasks registered by any means, not only schtasks.exe. Needs "Audit Other
+  Object Access Events" enabled.
+  Pack grading: strong (host check: SIGNALS_FOUND).
+references:
+  - https://www.huntress.com/blog/nemesiis-exploitation-iis-aspnet
+author: Protos Labs
+date: 2026-12-14
+tags:
+  - attack.persistence
+  - attack.t1053.005
+  - attack.stealth
+  - attack.t1036.004
+  - cve.2026-142748
+  - detection.emerging-threats
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID: 4698
+    TaskName|re: '(?i)\\MicrosoftEdgeUpdateTask[0-9a-f]{4}$'
+  condition: selection
+falsepositives:
+  - Unknown
+level: high

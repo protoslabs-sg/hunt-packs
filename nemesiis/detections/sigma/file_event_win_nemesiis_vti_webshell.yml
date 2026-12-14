@@ -1,0 +1,26 @@
+title: NemesIIS - Web Shell Named _vti_ Plus Six Hex Characters Created
+id: 0d5d9e52-3620-44e3-9cc9-372d99cbe5b2
+status: experimental
+description: |
+  Detects the creation of an .aspx file named _vti_ followed by six hex characters, the
+  web shell name planted after NemesIIS (CVE-2026-142748) exploitation.
+  Pack grading: strong.
+references:
+  - https://www.huntress.com/blog/nemesiis-exploitation-iis-aspnet
+author: Protos Labs
+date: 2026-12-14
+tags:
+  - attack.persistence
+  - attack.t1505.003
+  - cve.2026-142748
+  - detection.emerging-threats
+logsource:
+  category: file_event
+  product: windows
+detection:
+  selection:
+    TargetFilename|re: '(?i)\\_vti_[0-9a-f]{6}\.aspx$'
+  condition: selection
+falsepositives:
+  - Unknown
+level: high
