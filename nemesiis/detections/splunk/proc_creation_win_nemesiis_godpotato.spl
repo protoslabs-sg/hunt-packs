@@ -1,0 +1,7 @@
+``` NemesIIS - GodPotato download or execution (strong). Sigma: 9bea2dfa-6977-42e1-ac87-f41e81a6904b
+    Reads Sysmon event 1 and Security 4688 (Sysmon, XML and classic field names). ```
+(source="*WinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=1) OR (source="*WinEventLog:Security" EventCode=4688)
+| eval Image=coalesce(Image, NewProcessName, New_Process_Name), ParentImage=coalesce(ParentImage, ParentProcessName, Creator_Process_Name), CommandLine=coalesce(CommandLine, Process_Command_Line)
+| search ((Image="*\\certutil.exe" OR OriginalFileName="CertUtil.exe")
+    (CommandLine="*GodPotato*" OR CommandLine="*\\Windows\\Temp\\gp.exe*"))
+  OR Image="*\\GodPotato*" OR Image="*\\Windows\\Temp\\gp.exe"

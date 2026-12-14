@@ -1,0 +1,7 @@
+// NemesIIS - scheduled task mimicking Microsoft Edge Update created with schtasks.exe (strong)
+// Sigma: 2e029f04-a519-4519-9bb6-7236bfeac430
+// Real Edge tasks are MicrosoftEdgeUpdateTaskMachineCore and ...MachineUA, sometimes followed by a {GUID}.
+DeviceProcessEvents
+| where FileName =~ "schtasks.exe" or ProcessVersionInfoOriginalFileName =~ "schtasks.exe"
+| where ProcessCommandLine contains "/create"
+| where ProcessCommandLine matches regex @"(?i)MicrosoftEdgeUpdateTask[0-9a-f]{4}([\s""]|$)"

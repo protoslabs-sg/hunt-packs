@@ -1,0 +1,3 @@
+``` NemesIIS - web shell named _vti_ plus six hex characters created (strong). Sigma: 0d5d9e52-3620-44e3-9cc9-372d99cbe5b2 ```
+source="*WinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=11 TargetFilename="*\\_vti_*"
+| where match(TargetFilename, "(?i)\\\\_vti_[0-9a-f]{6}\\.aspx$")

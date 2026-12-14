@@ -1,0 +1,35 @@
+title: NemesIIS - Scheduled Task Mimicking Microsoft Edge Update Created
+id: 2e029f04-a519-4519-9bb6-7236bfeac430
+status: experimental
+description: |
+  Detects schtasks.exe creating a task named MicrosoftEdgeUpdateTask followed by four hex
+  characters, the persistence used after NemesIIS (CVE-2026-142748) exploitation. The
+  real Edge tasks are MicrosoftEdgeUpdateTaskMachineCore and MicrosoftEdgeUpdateTaskMachineUA,
+  sometimes followed by a {GUID}.
+  Pack grading: strong (host check: SIGNALS_FOUND).
+references:
+  - https://www.huntress.com/blog/nemesiis-exploitation-iis-aspnet
+author: Protos Labs
+date: 2026-12-14
+tags:
+  - attack.persistence
+  - attack.t1053.005
+  - attack.stealth
+  - attack.t1036.004
+  - cve.2026-142748
+  - detection.emerging-threats
+logsource:
+  category: process_creation
+  product: windows
+detection:
+  selection_img:
+    - Image|endswith: '\schtasks.exe'
+    - OriginalFileName: 'schtasks.exe'
+  selection_create:
+    CommandLine|contains: '/create'
+  selection_name:
+    CommandLine|re: '(?i)MicrosoftEdgeUpdateTask[0-9a-f]{4}([\s"]|$)'
+  condition: all of selection_*
+falsepositives:
+  - Unknown
+level: high

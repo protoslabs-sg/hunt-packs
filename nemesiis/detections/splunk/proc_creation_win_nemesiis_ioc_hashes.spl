@@ -1,0 +1,22 @@
+``` NemesIIS - process with a reported post-exploitation hash (strong). Sigma: 7ef1aee9-8ce0-4019-a3fa-f833683253e4
+    Needs Sysmon configured to record SHA256 hashes. Only executables can match; search for the
+    listed scripts, web shell and data files by hash in your EDR. ```
+source="*WinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=1
+Hashes IN ("*SHA256=1a7e72ba208a6bf250530ff5b7796fda7aa23fb7db9ddcde0f894675b48529c0*",
+    "*SHA256=1e2d3265e4b6eb47f79a5b0aa7c81e809aece78f302b328054dce44be4e11e96*",
+    "*SHA256=3759c83512fb5e5012177285393a5ddcc3b221ca426373da997d5dd7dc029adb*",
+    "*SHA256=5ca0e85ccae777ee3e0ffcf3588bc7fe03229753f4e9e49331426ef7a28c1257*",
+    "*SHA256=904f2ba6d5a4d7d1987170f87d21b6d8c2cb32dc17bb2a3576e168ea2fd6dbb9*",
+    "*SHA256=90a17fd47fe1042cd86ae32fba8d9a5ccdef6162578d9c384fe534112700fb64*",
+    "*SHA256=92e0ef107b8f1091b57d552075417d246cb2ece5abef48c85da58d63c4bb7bbd*",
+    "*SHA256=99d8cac47b4375cc521d625fdbb3ef80dd735fb0b698c79b5d43dac1fb974820*",
+    "*SHA256=9b37d451a5ff56a337a5398713326e98b07f70c672e3a1fd642dfc68a016d97b*",
+    "*SHA256=a50d9954c0a50e5804065a8165b18571048160200249766bfa2f75d03c8cb6d0*",
+    "*SHA256=7ae476e5512cfc5a1b8e43047ffd4e9d04b0e5d4ba80db5e1c0f3c99f655ebfe*",
+    "*SHA256=0d3f761873a729132988c52770e8aa379724e582bf37fc917c07e05bed1a7fa3*",
+    "*SHA256=30f1d6969e87afd2412be26dcd1bf2327345a76f718c40bddd5691f6123d28a2*",
+    "*SHA256=29034afdc04c9ba19b0c14c4f62ac3adecebd161366f4dcb511f170b47bc4faa*",
+    "*SHA256=651c19579d6448c72974c71e595fd5053e633a4fbd2cf03d8f6eb1814c51cc08*",
+    "*SHA256=f0b037e52231c4e83a0eedac7662ff5dd968239dd24732b560eaecc45f0cc4bd*",
+    "*SHA256=79b3b8b1760bb33a4040d6c4c7d23937492cc8805c0ed0d65bd0e942ebfe633d*"
+)

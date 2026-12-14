@@ -1,0 +1,4 @@
+``` NemesIIS - DNS query for reported post-exploitation domains (lead). Sigma: f730e09c-6a67-498a-bfbf-1682154b15c9
+    Huntress list as of 2026-12-12. Infrastructure changes hands; a hit is a lead, not proof. ```
+source="*WinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=22
+QueryName IN ("c05.45-39-198-18.sslip.io", "kaquanhao.oss-cn-hongkong.aliyuncs.com")

@@ -1,0 +1,40 @@
+title: NemesIIS - Payload Marker Strings in a Command Line
+id: a1b2239f-1232-4d95-923e-0ef8f72aab4e
+status: experimental
+description: |
+  Detects the NEMESIIS and __NEM_ marker strings that some NemesIIS (CVE-2026-142748)
+  payloads put in the commands they run under the IIS worker process, such as
+  NEMESIIS-RCE and NEMESIIS-CMD-BEGIN / -END. Not every payload uses them. Matches in
+  the w3wp.exe tree: a command started by w3wp.exe, or a process started by a command
+  that carries a marker. Case-sensitive, as published, so the pack's own lower-case
+  nemesiis_* scripts do not trigger it.
+  Pack grading: strong (host check: SIGNALS_FOUND).
+references:
+  - https://www.huntress.com/blog/nemesiis-exploitation-iis-aspnet
+  - https://trustedsec.com/blog/nemesiis-detection-and-response
+author: Protos Labs
+date: 2026-12-14
+tags:
+  - attack.initial-access
+  - attack.t1190
+  - attack.execution
+  - attack.t1059.003
+  - cve.2026-142748
+  - detection.emerging-threats
+logsource:
+  category: process_creation
+  product: windows
+detection:
+  selection_child:
+    ParentImage|endswith: '\w3wp.exe'
+    CommandLine|contains|cased:
+      - 'NEMESIIS'
+      - '__NEM_'
+  selection_grandchild:
+    ParentCommandLine|contains|cased:
+      - 'NEMESIIS'
+      - '__NEM_'
+  condition: 1 of selection_*
+falsepositives:
+  - Security testing that reuses the published marker strings
+level: high

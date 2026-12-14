@@ -1,0 +1,6 @@
+// NemesIIS - IIS worker process starts a download tool (strong)
+// Sigma: 9c51f37e-61ed-481a-b387-f179e1e2f336. Microsoft Sentinel, ASIM process events.
+imProcessCreate
+| where ActingProcessName endswith @"\w3wp.exe"
+| extend TargetFile = tolower(tostring(split(TargetProcessName, @"\")[-1]))
+| where TargetFile in ("certutil.exe", "bitsadmin.exe", "curl.exe")

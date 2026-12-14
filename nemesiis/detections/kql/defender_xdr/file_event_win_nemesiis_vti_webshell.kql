@@ -1,0 +1,5 @@
+// NemesIIS - web shell named _vti_ plus six hex characters created (strong)
+// Sigma: 0d5d9e52-3620-44e3-9cc9-372d99cbe5b2
+DeviceFileEvents
+| where ActionType == "FileCreated"
+| where FolderPath matches regex @"(?i)\\_vti_[0-9a-f]{6}\.aspx$"

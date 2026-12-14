@@ -1,0 +1,4 @@
+``` NemesIIS - reported post-exploitation tooling written to disk (medium). Sigma: 4da78294-3a06-4d23-ba84-0e5b76ea849f
+    Invoke-ConPtyShell, NukeRAT, Cygwin: also used legitimately, so confirm they are expected. ```
+source="*WinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=11
+TargetFilename IN ("*\\Invoke-ConPtyShell*", "*NukeRAT*", "C:\\cygwin\\*", "C:\\cygwin64\\*")

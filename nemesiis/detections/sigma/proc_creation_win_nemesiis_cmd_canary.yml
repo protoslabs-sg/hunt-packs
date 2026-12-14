@@ -1,0 +1,34 @@
+title: NemesIIS - Command Canary or Output File Under the IIS Worker Process
+id: f62d96b3-4e43-4f96-b125-8209e4e95ee4
+status: experimental
+description: |
+  Detects cmd.exe started by w3wp.exe running a "set /a" arithmetic canary, or writing
+  command output to a file named o_ plus six characters plus .txt. NemesIIS
+  (CVE-2026-142748) payloads use both to check and return command results.
+  Pack grading: strong.
+references:
+  - https://www.huntress.com/blog/nemesiis-exploitation-iis-aspnet
+author: Protos Labs
+date: 2026-12-14
+tags:
+  - attack.execution
+  - attack.t1059.003
+  - attack.persistence
+  - attack.t1505.003
+  - cve.2026-142748
+  - detection.emerging-threats
+logsource:
+  category: process_creation
+  product: windows
+detection:
+  selection_parent:
+    ParentImage|endswith: '\w3wp.exe'
+    Image|endswith: '\cmd.exe'
+  selection_canary:
+    CommandLine|contains: 'set /a'
+  selection_output:
+    CommandLine|re: '(?i)(^|[\\\s>"])o_[^\\\s"]{6}\.txt'
+  condition: selection_parent and (selection_canary or selection_output)
+falsepositives:
+  - A legacy web application that runs batch arithmetic through cmd.exe
+level: high

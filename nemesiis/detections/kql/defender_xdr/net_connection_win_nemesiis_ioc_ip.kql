@@ -1,0 +1,8 @@
+// NemesIIS - connection to reported post-exploitation infrastructure (lead)
+// Sigma: 0780a03c-083a-48f7-b563-1c2e61514c27
+// Huntress list as of 2026-12-12. Addresses change hands; a hit is a lead, not proof.
+DeviceNetworkEvents
+| where ActionType != "InboundConnectionAccepted"
+| where RemoteIP in ("129.226.91.205", "38.102.85.181", "45.39.198.18", "198.211.104.54",
+    "149.104.111.71", "149.56.17.168", "132.243.175.158", "134.255.225.217",
+    "180.71.194.241", "38.242.137.130", "59.96.60.100")

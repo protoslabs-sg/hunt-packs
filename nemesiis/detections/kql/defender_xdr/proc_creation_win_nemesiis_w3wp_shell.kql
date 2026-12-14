@@ -1,0 +1,8 @@
+// NemesIIS - IIS worker process starts a shell or recon tool (medium)
+// Sigma: 851a3e24-4afb-41f1-bd46-87424966c8bc
+// Some legacy applications shell out by design; read the command line.
+DeviceProcessEvents
+| where InitiatingProcessFileName =~ "w3wp.exe"
+| where FileName in~ ("cmd.exe", "powershell.exe", "pwsh.exe", "whoami.exe", "rundll32.exe",
+    "mshta.exe", "net.exe", "net1.exe", "schtasks.exe", "wscript.exe", "cscript.exe",
+    "regsvr32.exe", "bash.exe")

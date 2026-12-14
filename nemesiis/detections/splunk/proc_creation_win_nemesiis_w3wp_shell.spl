@@ -1,0 +1,8 @@
+``` NemesIIS - IIS worker process starts a shell or recon tool (medium). Sigma: 851a3e24-4afb-41f1-bd46-87424966c8bc
+    Reads Sysmon event 1 and Security 4688 (Sysmon, XML and classic field names).
+    Some legacy applications shell out by design; read the command line. ```
+(source="*WinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=1) OR (source="*WinEventLog:Security" EventCode=4688)
+| eval Image=coalesce(Image, NewProcessName, New_Process_Name), ParentImage=coalesce(ParentImage, ParentProcessName, Creator_Process_Name), CommandLine=coalesce(CommandLine, Process_Command_Line)
+| search ParentImage="*\\w3wp.exe" Image IN ("*\\cmd.exe", "*\\powershell.exe", "*\\pwsh.exe", "*\\whoami.exe",
+    "*\\rundll32.exe", "*\\mshta.exe", "*\\net.exe", "*\\net1.exe", "*\\schtasks.exe", "*\\wscript.exe",
+    "*\\cscript.exe", "*\\regsvr32.exe", "*\\bash.exe")

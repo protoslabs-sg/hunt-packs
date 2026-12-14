@@ -1,0 +1,9 @@
+``` NemesIIS - IIS worker process starts an unusual child (medium). Sigma: a179db7c-85b8-468b-9d3d-bcbae61b9cb0
+    Reads Sysmon event 1 and Security 4688 (Sysmon, XML and classic field names).
+    Anything but the ASP.NET helpers and the tools the other rules cover. Some apps start helpers; check it. ```
+(source="*WinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=1) OR (source="*WinEventLog:Security" EventCode=4688)
+| eval Image=coalesce(Image, NewProcessName, New_Process_Name), ParentImage=coalesce(ParentImage, ParentProcessName, Creator_Process_Name), CommandLine=coalesce(CommandLine, Process_Command_Line)
+| search ParentImage="*\\w3wp.exe" NOT Image IN ("*\\csc.exe", "*\\vbc.exe", "*\\cvtres.exe", "*\\conhost.exe",
+    "*\\werfault.exe", "*\\certutil.exe", "*\\bitsadmin.exe", "*\\curl.exe", "*\\cmd.exe", "*\\powershell.exe",
+    "*\\pwsh.exe", "*\\whoami.exe", "*\\rundll32.exe", "*\\mshta.exe", "*\\net.exe", "*\\net1.exe", "*\\schtasks.exe",
+    "*\\wscript.exe", "*\\cscript.exe", "*\\regsvr32.exe", "*\\bash.exe")

@@ -1,0 +1,7 @@
+// NemesIIS - scheduled task mimicking Microsoft Edge Update registered (strong)
+// Sigma: 93006f7d-354c-428d-ae28-7f0708828ec0. Microsoft Sentinel, SecurityEvent 4698.
+// Needs "Audit Other Object Access Events" and the Security events connector.
+SecurityEvent
+| where EventID == 4698
+| extend TaskName = extract(@'<Data Name="TaskName">([^<]+)</Data>', 1, EventData)
+| where TaskName matches regex @"(?i)\\MicrosoftEdgeUpdateTask[0-9a-f]{4}$"

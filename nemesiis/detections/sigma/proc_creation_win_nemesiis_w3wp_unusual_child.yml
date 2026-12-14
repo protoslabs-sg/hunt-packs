@@ -1,0 +1,52 @@
+title: NemesIIS - IIS Worker Process Starts an Unusual Child
+id: a179db7c-85b8-468b-9d3d-bcbae61b9cb0
+status: experimental
+description: |
+  Detects w3wp.exe starting any process other than the ones the host check treats as
+  normal (csc.exe, vbc.exe, cvtres.exe, conhost.exe, werfault.exe) and the download, shell and
+  recon tools covered by the other NemesIIS rules. Some applications start their own
+  helpers, so check what the process is.
+  Pack grading: medium (host check: REVIEW).
+references:
+  - https://www.huntress.com/blog/nemesiis-exploitation-iis-aspnet
+author: Protos Labs
+date: 2026-12-14
+tags:
+  - attack.execution
+  - attack.persistence
+  - attack.t1505.003
+  - cve.2026-142748
+  - detection.emerging-threats
+logsource:
+  category: process_creation
+  product: windows
+detection:
+  selection:
+    ParentImage|endswith: '\w3wp.exe'
+  filter_known:
+    Image|endswith:
+      - '\csc.exe'
+      - '\vbc.exe'
+      - '\cvtres.exe'
+      - '\conhost.exe'
+      - '\werfault.exe'
+      - '\certutil.exe'
+      - '\bitsadmin.exe'
+      - '\curl.exe'
+      - '\cmd.exe'
+      - '\powershell.exe'
+      - '\pwsh.exe'
+      - '\whoami.exe'
+      - '\rundll32.exe'
+      - '\mshta.exe'
+      - '\net.exe'
+      - '\net1.exe'
+      - '\schtasks.exe'
+      - '\wscript.exe'
+      - '\cscript.exe'
+      - '\regsvr32.exe'
+      - '\bash.exe'
+  condition: selection and not filter_known
+falsepositives:
+  - Applications that start their own helper programs, such as PDF or report generators
+level: medium
