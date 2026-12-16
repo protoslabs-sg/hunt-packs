@@ -2,14 +2,17 @@ title: NemesIIS - DNS Query for Reported Post-Exploitation Domains
 id: f730e09c-6a67-498a-bfbf-1682154b15c9
 status: experimental
 description: |
-  Detects DNS queries for domains Huntress reported from NemesIIS (CVE-2026-142748)
-  intrusions: the install.ps1 C2 host and the NukeRAT delivery bucket. Infrastructure
-  changes hands quickly, so treat a hit as a lead, not proof. List as of 2026-12-12.
+  Detects DNS queries for domains reported from NemesIIS (CVE-2026-142748) intrusions:
+  the install.ps1 C2 host, the NukeRAT delivery bucket and the Autohunt worm's loader
+  and reporting hosts. Infrastructure changes hands quickly, so treat a hit as a lead,
+  not proof. List as of 2026-12-16 (references/indicators.md).
   Pack grading: lead.
 references:
   - https://www.huntress.com/blog/nemesiis-exploitation-iis-aspnet
+  - https://www.microsoft.com/en-us/security/blog/2026/12/11/critical-asp-net-iis-vulnerabilities-exploitation-mitigation-microsoft-defender-guidance/
 author: Protos Labs
 date: 2026-12-14
+modified: 2026-12-16
 tags:
   - attack.command-and-control
   - attack.t1071.001
@@ -24,6 +27,11 @@ detection:
     QueryName:
       - 'c05.45-39-198-18.sslip.io'
       - 'kaquanhao.oss-cn-hongkong.aliyuncs.com'
+      - 'i.jiancai008.com'
+      - 'site.jiancai008.com'
+      - 'i.zhzy999.net'
+      - 'x.trustx.cc'
+      - 'i.vietnam852.com'
   condition: selection
 falsepositives:
   - The domain was reassigned to an unrelated service

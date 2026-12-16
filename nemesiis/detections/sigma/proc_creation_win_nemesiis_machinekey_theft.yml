@@ -1,0 +1,41 @@
+title: NemesIIS - Commands That Read ASP.NET Machine Keys
+id: 9557b300-b4c3-41c8-b8d7-f25e664fddcd
+status: experimental
+description: |
+  Detects the commands NemesIIS (CVE-2026-142748) intrusions use to read ASP.NET machine
+  keys: a registry query of the auto-generated keys (AutoGenKeys), findstr searching
+  configuration files for machineKey, and appcmd listing the system.web/machineKey
+  section. Stolen keys keep working after the server is patched. Not limited to the
+  w3wp.exe tree, because the same commands also run from web shells and later stages.
+  Pack grading: strong (host check: SIGNALS_FOUND).
+references:
+  - https://www.rapid7.com/blog/post/etr-nemesiis-cve-2026-142748-critical-unauthenticated-remote-code-execution-in-microsoft-net-framework/
+  - https://www.zscaler.com/blogs/security-research/cve-2026-142748-pre-authentication-remote-code-execution-iis-and-asp-net
+  - https://www.sophos.com/en-us/blog/nemesiis-exploitation-targets-asp-net-machine-keys
+  - https://www.kaseya.com/blog/nemes-iis-cve-2026-142748-active-exploitation-of-iis-servers-running-asp-net/
+author: Protos Labs
+date: 2026-12-16
+tags:
+  - attack.credential-access
+  - attack.t1552.001
+  - attack.t1552.002
+  - cve.2026-142748
+  - detection.emerging-threats
+logsource:
+  category: process_creation
+  product: windows
+detection:
+  selection_registry:
+    CommandLine|contains: 'AutoGenKeys'
+  selection_findstr:
+    CommandLine|contains|all:
+      - 'findstr'
+      - 'machineKey'
+  selection_appcmd:
+    CommandLine|contains|all:
+      - 'appcmd'
+      - 'machineKey'
+  condition: 1 of selection_*
+falsepositives:
+  - An administrator checking machine key settings by hand
+level: high

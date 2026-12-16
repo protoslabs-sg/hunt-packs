@@ -1,0 +1,5 @@
+``` NemesIIS - Autohunt worm scheduled task registered (strong). Sigma: bf99e43a-d1d4-4a3e-a282-9dfa81071487
+    Security event 4698; needs "Audit Other Object Access Events". TaskName (XML events) or Task_Name (classic). ```
+source="*WinEventLog:Security" EventCode=4698
+| eval TaskName=coalesce(TaskName, Task_Name)
+| where match(TaskName, "(?i)\\\\WinDefUpd(Boot)?$")

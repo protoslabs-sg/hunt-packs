@@ -1,0 +1,6 @@
+// NemesIIS - IIS worker process starts MSBuild, Notepad or the Autohunt loader (strong)
+// Sigma: 5ca54f8a-ba18-4943-a800-e06c03eef583. Microsoft Sentinel, ASIM process events.
+imProcessCreate
+| extend TargetFile = tolower(tostring(split(TargetProcessName, @"\")[-1]))
+| where (ActingProcessName endswith @"\w3wp.exe" and TargetFile in ("msbuild.exe", "notepad.exe", "iis.exe", "iisadmin.exe", "iisadmin.exe.exe"))
+    or (TargetFile == "msbuild.exe" and TargetProcessCommandLine contains @"\ProgramData\DeviceHealth_")

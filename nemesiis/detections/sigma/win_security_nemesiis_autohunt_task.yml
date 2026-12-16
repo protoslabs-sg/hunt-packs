@@ -1,0 +1,28 @@
+title: NemesIIS - Autohunt Worm Scheduled Task Registered
+id: bf99e43a-d1d4-4a3e-a282-9dfa81071487
+status: experimental
+description: |
+  Detects Security event 4698 for the SYSTEM tasks WinDefUpd (every 30 minutes) and
+  WinDefUpdBoot (at logon) that the NemesIIS Autohunt worm's loader creates after
+  CVE-2026-142748 exploitation. Needs "Audit Other Object Access Events" enabled.
+  Pack grading: strong (host check: SIGNALS_FOUND).
+references:
+  - https://www.microsoft.com/en-us/security/blog/2026/12/11/critical-asp-net-iis-vulnerabilities-exploitation-mitigation-microsoft-defender-guidance/
+author: Protos Labs
+date: 2026-12-16
+tags:
+  - attack.persistence
+  - attack.t1053.005
+  - cve.2026-142748
+  - detection.emerging-threats
+logsource:
+  product: windows
+  service: security
+detection:
+  selection:
+    EventID: 4698
+    TaskName|re: '(?i)\\WinDefUpd(Boot)?$'
+  condition: selection
+falsepositives:
+  - Unknown
+level: high

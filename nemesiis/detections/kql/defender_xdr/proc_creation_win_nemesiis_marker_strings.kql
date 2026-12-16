@@ -3,5 +3,7 @@
 // Case-sensitive, as published, so the pack's own lower-case nemesiis_* scripts do not trigger it.
 DeviceProcessEvents
 | where (InitiatingProcessFileName =~ "w3wp.exe"
-         and (ProcessCommandLine contains_cs "NEMESIIS" or ProcessCommandLine contains_cs "__NEM_"))
-    or InitiatingProcessCommandLine contains_cs "NEMESIIS" or InitiatingProcessCommandLine contains_cs "__NEM_"
+         and (ProcessCommandLine contains_cs "NEMESIIS" or ProcessCommandLine contains_cs "__NEM_" or ProcessCommandLine contains_cs "KH-END"
+              or ProcessCommandLine contains_cs "ENDNMSS" or ProcessCommandLine contains_cs "NMSXMARK"))
+    or InitiatingProcessCommandLine contains_cs "NEMESIIS" or InitiatingProcessCommandLine contains_cs "__NEM_" or InitiatingProcessCommandLine contains_cs "KH-END"
+    or InitiatingProcessCommandLine contains_cs "ENDNMSS" or InitiatingProcessCommandLine contains_cs "NMSXMARK"

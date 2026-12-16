@@ -1,0 +1,5 @@
+// NemesIIS - IIS worker process starts MSBuild, Notepad or the Autohunt loader (strong)
+// Sigma: 5ca54f8a-ba18-4943-a800-e06c03eef583
+DeviceProcessEvents
+| where (InitiatingProcessFileName =~ "w3wp.exe" and FileName in~ ("msbuild.exe", "notepad.exe", "iis.exe", "iisadmin.exe", "iisadmin.exe.exe"))
+    or (FileName =~ "msbuild.exe" and ProcessCommandLine contains @"\ProgramData\DeviceHealth_")

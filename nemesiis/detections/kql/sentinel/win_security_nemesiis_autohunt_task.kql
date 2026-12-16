@@ -1,0 +1,7 @@
+// NemesIIS - Autohunt worm scheduled task registered (strong)
+// Sigma: bf99e43a-d1d4-4a3e-a282-9dfa81071487. Microsoft Sentinel, SecurityEvent 4698.
+// Needs "Audit Other Object Access Events" and the Security events connector.
+SecurityEvent
+| where EventID == 4698
+| extend TaskName = extract(@'<Data Name="TaskName">([^<]+)</Data>', 1, EventData)
+| where TaskName matches regex @"(?i)\\WinDefUpd(Boot)?$"

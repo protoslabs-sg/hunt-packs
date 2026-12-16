@@ -6,4 +6,5 @@
 | search ParentImage="*\\w3wp.exe" NOT Image IN ("*\\csc.exe", "*\\vbc.exe", "*\\cvtres.exe", "*\\conhost.exe",
     "*\\werfault.exe", "*\\certutil.exe", "*\\bitsadmin.exe", "*\\curl.exe", "*\\cmd.exe", "*\\powershell.exe",
     "*\\pwsh.exe", "*\\whoami.exe", "*\\rundll32.exe", "*\\mshta.exe", "*\\net.exe", "*\\net1.exe", "*\\schtasks.exe",
-    "*\\wscript.exe", "*\\cscript.exe", "*\\regsvr32.exe", "*\\bash.exe")
+    "*\\wscript.exe", "*\\cscript.exe", "*\\regsvr32.exe", "*\\bash.exe",
+    "*\\msbuild.exe", "*\\notepad.exe", "*\\iis.exe", "*\\iisadmin.exe", "*\\iisadmin.exe.exe")

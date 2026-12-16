@@ -2,14 +2,19 @@ title: NemesIIS - Connection to Reported Post-Exploitation Infrastructure
 id: 0780a03c-083a-48f7-b563-1c2e61514c27
 status: experimental
 description: |
-  Detects connections to IP addresses Huntress reported from NemesIIS (CVE-2026-142748)
-  intrusions: reverse shells, loaders, payload hosts and a ransomware beacon. Addresses
-  change hands quickly, so treat a hit as a lead, not proof. List as of 2026-12-12.
+  Detects connections to IP addresses reported from NemesIIS (CVE-2026-142748)
+  intrusions: reverse shells, loaders, payload hosts, a ransomware beacon, a Cobalt
+  Strike server and the Autohunt worm's hosts. Addresses change hands quickly, so treat
+  a hit as a lead, not proof. List as of 2026-12-16 (references/indicators.md).
   Pack grading: lead.
 references:
   - https://www.huntress.com/blog/nemesiis-exploitation-iis-aspnet
+  - https://www.microsoft.com/en-us/security/blog/2026/12/11/critical-asp-net-iis-vulnerabilities-exploitation-mitigation-microsoft-defender-guidance/
+  - https://www.rapid7.com/blog/post/etr-nemesiis-cve-2026-142748-critical-unauthenticated-remote-code-execution-in-microsoft-net-framework/
+  - https://www.kaseya.com/blog/nemes-iis-cve-2026-142748-active-exploitation-of-iis-servers-running-asp-net/
 author: Protos Labs
 date: 2026-12-14
+modified: 2026-12-16
 tags:
   - attack.command-and-control
   - attack.t1071
@@ -33,6 +38,12 @@ detection:
       - '180.71.194.241'
       - '38.242.137.130'
       - '59.96.60.100'
+      - '103.169.206.73'
+      - '177.104.169.18'
+      - '38.33.137.165'
+      - '2.57.122.129'
+      - '149.104.111.81'
+      - '45.248.9.172'
   condition: selection
 falsepositives:
   - The addresses were reassigned to an unrelated service
