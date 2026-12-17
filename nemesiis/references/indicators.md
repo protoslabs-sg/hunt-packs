@@ -1,7 +1,8 @@
 # NemesIIS / CVE-2026-105519 facts and indicators
 
-Checked against the sources below on 2026-12-13. Anything not listed here was
-not confirmed and is deliberately left out.
+Checked against the sources below on 2026-12-13, and again on 2026-12-16 for reports
+published since. Anything not listed here was not confirmed, or does not help find a
+compromised server, and is deliberately left out.
 
 ## Vulnerabilities
 
@@ -40,7 +41,14 @@ not confirmed and is deliberately left out.
 | `certutil` fetching `GodPotato-NET4.exe` | strong | Privilege escalation from the app pool identity. Downloaded from GitHub and saved as `C:\Windows\Temp\gp.exe` (Huntress); a `GodPotato*` or `gp.exe` file on the server is what that download leaves |
 | GodPotato, coinminers, NukeRAT, Invoke-ConPtyShell, Cygwin | medium | Post-exploitation tooling reported by Huntress. NukeRAT (an open-source red-team C2 framework) was delivered from `kaquanhao.oss-cn-hongkong.aliyuncs.com` |
 | A recently installed IIS module | check | Huntress and TrustedSec recommend reviewing IIS modules for persistence; not reported as a NemesIIS technique |
-| ASP.NET machine keys read or exfiltrated | n/a | Rotate keys if compromise is suspected |
+| Commands that read the machine keys: `findstr` for `machineKey` in the .NET `Config` folders, `reg query` of `HKLM\SOFTWARE\Microsoft\ASP.NET\4.0.30319.0\AutoGenKeys`, `appcmd list config /section:system.web/machineKey` | strong | The most common step after the first commands (Rapid7, Zscaler, Sophos, Kaseya). Rapid7 found the full auto-generated key in the `o_` output file. Stolen keys keep working after patching, so rotate them |
+| Markers `KH-END`, `ENDNMSS`, `NMSXMARK` in the `w3wp.exe` process tree | strong | Payload variants that do not print `NEMESIIS`. `KH-END` comes with output files `%TEMP%\kh_of<id>` and `kh_ef<id>` (Field Effect); `ENDNMSS` and `NMSXMARK` (Kaseya) |
+| `w3wp.exe` starts `MSBuild.exe` or `notepad.exe` | strong | How the ransomware payloads are launched: MSBuild for the Sorry encryptor, which Unit 42 says has no legitimate use under the IIS worker, and a Notepad with no arguments hosting the Weaxor payload (Field Effect) |
+| `MSBuild.exe` running `C:\ProgramData\DeviceHealth_<10 hex>\project.xml` as SYSTEM, from a task under `\Microsoft\Windows\DeviceHealth\` | strong | Sorry ransomware staging; `task.xml`, `payload.dat` and a `C:\ProgramData\DeviceHealth_marker_<id>.txt` file sit beside it, and encrypted files end in `.sorry` (Huntress, Unit 42, Field Effect) |
+| `w3wp.exe` downloads and starts `iis.exe`, `iisadmin.exe` or `iisadmin.exe.exe`; SYSTEM tasks `WinDefUpd` (every 30 minutes) and `WinDefUpdBoot` (at logon) | strong | The self-spreading "NemesIIS Autohunt" worm. Its loader also tries to add Defender exclusions and scans for other IIS servers (Microsoft; ESET, via Field Effect). Microsoft says the loader names are not exhaustive |
+| `default.aspx` under `C:\Windows\WinSxS\...aspnet_webadmin...` renamed to `defauIt.aspx` (capital I) | check | An attacker closing the hole behind them to keep the server (Unit 42) |
+| `preStartInitList.web` in `Temporary ASP.NET Files` naming an assembly the application does not ship | check | Loads attacker code on every app pool start, with no task, service or Run key (Unit 42). ASP.NET also writes this file for applications with start-up code, so compare it with the application's `bin` folder |
+| A new hidden local administrator, such as `nmsadm` or `svc_iis` + 6 hex characters, with RDP or WinRM turned on | check | Unit 42 (`nmsadm`), Acronis and Field Effect (`svc_iis`) |
 
 ## Network indicators and hashes (Huntress, updated 2026-12-12)
 
@@ -79,6 +87,31 @@ Published by Huntress from NemesIIS intrusions. Addresses change hands quickly; 
 | f0b037e52231c4e83a0eedac7662ff5dd968239dd24732b560eaecc45f0cc4bd | SHA-256 | Ransomware `project.xml` |
 | 79b3b8b1760bb33a4040d6c4c7d23937492cc8805c0ed0d65bd0e942ebfe633d | SHA-256 | Decrypted ransomware DLL |
 
+## More network indicators and hashes (checked 2026-12-16)
+
+Only attacker-owned hosts named by two sources, and the worm infrastructure Microsoft published.
+Left out on purpose: the thousands of addresses that only sent exploit attempts, shared services
+(Cloudflare tunnels and Workers, file-sharing sites, mining pools, GitHub), and hashes of generic
+tools such as XMRig and Cobalt Strike, which are rebuilt often.
+
+| Indicator | Type | Context |
+|---|---|---|
+| i.jiancai008.com | Domain | Autohunt worm: loader downloads `/sys/iis.exe` and `/sys/sihosts.exe` (Microsoft, ESET) |
+| site.jiancai008.com | Domain | Autohunt worm: loader check-in on port 88, `/post.php` (Microsoft) |
+| i.zhzy999.net | Domain | Autohunt worm: alternate loader source `/sys/iis.exe` (Microsoft, ESET) |
+| x.trustx.cc | Domain | Autohunt worm: loader source, and infection reports to `/iispost.php` with User-Agent `autohunt/1.0` (Microsoft, ESET) |
+| i.vietnam852.com | Domain | Autohunt worm: related `/iis.exe` download on ports 80 and 88 (Microsoft) |
+| 103.169.206.73 | IP | Autohunt worm: hosts `i.jiancai008.com` (Microsoft) |
+| 177.104.169.18 | IP | Autohunt worm: reporting address for `site.jiancai008.com` and `x.trustx.cc` (Microsoft) |
+| 38.33.137.165 | IP | Cobalt Strike: PowerShell stager `/Wmdrb` on port 30858, beacon C2 on port 21053 (Rapid7, Zscaler) |
+| 2.57.122.129 | IP | Coin miner: `.hta` and `p.ps1` delivery on port 9099, pool on port 8080 (watchTowr, Kaseya) |
+| 149.104.111.81 | IP | Loader and `nw2.exe` payload host (Kaseya, Arctic Wolf) |
+| 45.248.9.172 | IP | Serves `/image/tools/cve.exe` on port 8518, saved as `svc.exe` (Kaseya, Field Effect) |
+| 3915ffe2f8f9bf922b3c2932bc36567d3502eb3d4ea39c6227ebb178715e5647 | SHA-256 | Autohunt loader `iis.exe` / `iisadmin.exe.exe` (Microsoft) |
+| 9a58148e4e1c76300bfb963558d0c8a66bee0a7f8a724ec91b6b3b05c0081b83 | SHA-256 | Autohunt loader (Microsoft) |
+| 02c28d2dc4913434607a15947b93dc7c6185f7009f190bac8fc648e2d681fd41 | SHA-256 | Autohunt worm (Microsoft) |
+| 31ded54b265bfca16fcf092de87066e39c57c492a80ad967b5d4cc21998c7ac3 | SHA-256 | Autohunt worm (Microsoft) |
+
 ## Lab measurements (Protos Labs, 2026-12-12)
 
 Our own observations on Windows Server 2022, IIS 10, .NET Framework 4.8, with Sysmon.
@@ -113,8 +146,17 @@ points to Defender Vulnerability Management or update-management tools. Public
 - Microsoft Security Update Guide: https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-142748
 - NVD: https://nvd.nist.gov/vuln/detail/CVE-2026-142748
 - CISA Known Exploited Vulnerabilities catalog: https://www.cisa.gov/known-exploited-vulnerabilities-catalog
-- Microsoft Security blog, 2026-12-11: https://www.microsoft.com/en-us/security/blog/2026/12/11/critical-asp-net-iis-vulnerabilities-exploitation-mitigation-microsoft-defender-guidance/
+- Microsoft Security blog, 2026-12-11, updated 2026-12-15: https://www.microsoft.com/en-us/security/blog/2026/12/11/critical-asp-net-iis-vulnerabilities-exploitation-mitigation-microsoft-defender-guidance/
 - KB5143580: https://support.microsoft.com/help/5143580
-- Huntress: https://www.huntress.com/blog/nemesiis-exploitation-iis-aspnet
+- Huntress (updated 2026-12-15): https://www.huntress.com/blog/nemesiis-exploitation-iis-aspnet
 - TrustedSec: https://trustedsec.com/blog/nemesiis-detection-and-response
 - GodPotato: https://github.com/BeichenDream/GodPotato
+- Rapid7 (updated 2026-12-11): https://www.rapid7.com/blog/post/etr-nemesiis-cve-2026-142748-critical-unauthenticated-remote-code-execution-in-microsoft-net-framework/
+- Zscaler, 2026-12-09: https://www.zscaler.com/blogs/security-research/cve-2026-142748-pre-authentication-remote-code-execution-iis-and-asp-net
+- Kaseya (updated 2026-12-11): https://www.kaseya.com/blog/nemes-iis-cve-2026-142748-active-exploitation-of-iis-servers-running-asp-net/
+- Sophos (updated 2026-12-14): https://www.sophos.com/en-us/blog/nemesiis-exploitation-targets-asp-net-machine-keys
+- watchTowr, 2026-12-12: https://watchtowr.com/intelligence/active-exploitation-insights-from-nemesiis-cve-2026-142748/
+- Arctic Wolf (updated 2026-12-11): https://arcticwolf.com/resources/blog/nemesiis-cve-2026-142748-unauthenticated-remote-code-execution-in-asp-net-on-net-framework-exploited/
+- Field Effect (updated 2026-12-15; also the source here for ESET's worm analysis): https://fieldeffect.com/blog/mass-exploitation-nemesiis-cve-2026-142748
+- Unit 42 (updated 2026-12-14): https://unit42.paloaltonetworks.com/nemesiis-cve-2026-142748/
+- Acronis (updated 2026-12-11): https://www.acronis.com/en/blog/posts/critical-nemesiis-vulnerability-in-iis-and-aspnet-what-you-need-to-know/

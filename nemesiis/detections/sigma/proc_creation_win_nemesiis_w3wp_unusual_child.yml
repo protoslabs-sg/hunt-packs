@@ -11,6 +11,7 @@ references:
   - https://www.huntress.com/blog/nemesiis-exploitation-iis-aspnet
 author: Protos Labs
 date: 2026-12-14
+modified: 2026-12-16
 tags:
   - attack.execution
   - attack.persistence
@@ -46,6 +47,11 @@ detection:
       - '\cscript.exe'
       - '\regsvr32.exe'
       - '\bash.exe'
+      - '\msbuild.exe'
+      - '\notepad.exe'
+      - '\iis.exe'
+      - '\iisadmin.exe'
+      - '\iisadmin.exe.exe'
   condition: selection and not filter_known
 falsepositives:
   - Applications that start their own helper programs, such as PDF or report generators

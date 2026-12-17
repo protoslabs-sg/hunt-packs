@@ -90,7 +90,17 @@ Strong signals:
   command line pointing into `Temporary ASP.NET Files`. It is strong when the site
   has no VB.NET pages (the host check tells you); otherwise compare it with deploy
   times.
-- `NEMESIIS` or `__NEM_` anywhere in the `w3wp.exe` process tree.
+- `NEMESIIS` or `__NEM_` anywhere in the `w3wp.exe` process tree, or the markers of later
+  variants: `KH-END` (with output files `kh_of<id>` / `kh_ef<id>`), `ENDNMSS`, `NMSXMARK`.
+- Commands that read the ASP.NET machine keys: `findstr` for `machineKey` in the .NET
+  `Config` folders, `reg query` of `...\ASP.NET\4.0.30319.0\AutoGenKeys`, or
+  `appcmd list config /section:system.web/machineKey`. Stolen keys work after patching:
+  replace them (step 4).
+- `w3wp.exe` starting `MSBuild.exe` or `notepad.exe` (how the Sorry and Weaxor ransomware
+  were launched), or `MSBuild.exe` running `C:\ProgramData\DeviceHealth_<id>\project.xml`
+  from a SYSTEM task (Sorry ransomware staging).
+- The "NemesIIS Autohunt" worm: `w3wp.exe` starting `iis.exe` or `iisadmin.exe`, and SYSTEM
+  tasks `WinDefUpd` and `WinDefUpdBoot`.
 - Command output files named `o_` + 6 characters + `.txt`, or a `set /a` arithmetic
   check run by `cmd.exe` under `w3wp.exe`.
 - New web shells named `_vti_` + 6 hex characters + `.aspx`.
@@ -111,6 +121,15 @@ Supporting signals (legacy apps can do some of these legitimately; read the comm
 - Coinminers, NukeRAT, Invoke-ConPtyShell, Cygwin binaries on the host.
 - An IIS module installed recently (`appcmd list modules`); the sources recommend
   reviewing modules for persistence.
+
+Signs that an attacker kept the server after patching (check by hand; see
+`references/indicators.md`): `defauIt.aspx` (capital I) in place of `default.aspx` under
+`C:\Windows\WinSxS\...aspnet_webadmin...`; a `preStartInitList.web` in `Temporary ASP.NET
+Files` naming an assembly the app does not ship; new hidden local administrators (such as
+`nmsadm` or `svc_iis` + 6 hex); Defender exclusions nobody approved.
+
+Exploit attempts are not compromise: thousands of addresses send them, and most fail.
+Look for what the IIS worker did after a request, not for the request.
 
 IIS logs record the URL, status and User-Agent, but never the request body, so
 web logs alone rarely show the payload. If the user has no EDR, say the host is

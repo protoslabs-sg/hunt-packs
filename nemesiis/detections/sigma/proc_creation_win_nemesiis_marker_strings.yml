@@ -4,7 +4,8 @@ status: experimental
 description: |
   Detects the NEMESIIS and __NEM_ marker strings that some NemesIIS (CVE-2026-142748)
   payloads put in the commands they run under the IIS worker process, such as
-  NEMESIIS-RCE and NEMESIIS-CMD-BEGIN / -END. Not every payload uses them. Matches in
+  NEMESIIS-RCE and NEMESIIS-CMD-BEGIN / -END, and the KH-END, ENDNMSS and NMSXMARK
+  markers of later variants. Not every payload uses them. Matches in
   the w3wp.exe tree: a command started by w3wp.exe, or a process started by a command
   that carries a marker. Case-sensitive, as published, so the pack's own lower-case
   nemesiis_* scripts do not trigger it.
@@ -12,8 +13,11 @@ description: |
 references:
   - https://www.huntress.com/blog/nemesiis-exploitation-iis-aspnet
   - https://trustedsec.com/blog/nemesiis-detection-and-response
+  - https://fieldeffect.com/blog/mass-exploitation-nemesiis-cve-2026-142748
+  - https://www.kaseya.com/blog/nemes-iis-cve-2026-142748-active-exploitation-of-iis-servers-running-asp-net/
 author: Protos Labs
 date: 2026-12-14
+modified: 2026-12-16
 tags:
   - attack.initial-access
   - attack.t1190
@@ -30,10 +34,16 @@ detection:
     CommandLine|contains|cased:
       - 'NEMESIIS'
       - '__NEM_'
+      - 'KH-END'
+      - 'ENDNMSS'
+      - 'NMSXMARK'
   selection_grandchild:
     ParentCommandLine|contains|cased:
       - 'NEMESIIS'
       - '__NEM_'
+      - 'KH-END'
+      - 'ENDNMSS'
+      - 'NMSXMARK'
   condition: 1 of selection_*
 falsepositives:
   - Security testing that reuses the published marker strings

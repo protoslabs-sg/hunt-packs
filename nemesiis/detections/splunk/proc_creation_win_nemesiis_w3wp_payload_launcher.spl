@@ -1,0 +1,6 @@
+``` NemesIIS - IIS worker process starts MSBuild, Notepad or the Autohunt loader (strong). Sigma: 5ca54f8a-ba18-4943-a800-e06c03eef583
+    Reads Sysmon event 1 and Security 4688 (Sysmon, XML and classic field names). ```
+(source="*WinEventLog:Microsoft-Windows-Sysmon/Operational" EventCode=1) OR (source="*WinEventLog:Security" EventCode=4688)
+| eval Image=coalesce(Image, NewProcessName, New_Process_Name), ParentImage=coalesce(ParentImage, ParentProcessName, Creator_Process_Name), CommandLine=coalesce(CommandLine, Process_Command_Line)
+| search (ParentImage="*\\w3wp.exe" Image IN ("*\\msbuild.exe", "*\\notepad.exe", "*\\iis.exe", "*\\iisadmin.exe",
+    "*\\iisadmin.exe.exe")) OR (Image="*\\msbuild.exe" CommandLine="*\\ProgramData\\DeviceHealth_*")

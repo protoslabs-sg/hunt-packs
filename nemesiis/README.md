@@ -82,7 +82,7 @@ lead are `level: medium`.
 
 | Grade | Rules | What to do |
 |---|---|---|
-| Strong | Payload marker strings in the `w3wp.exe` tree; `set /a` canary or `o_` output file under `w3wp.exe`; `w3wp.exe` starting a download tool; `w3wp.exe` compiling outside `Temporary ASP.NET Files`; `_vti_` web shell; post-exploitation files (`o_` + 6 characters + `.txt`, the fake Edge task scripts, GodPotato); fake `MicrosoftEdgeUpdateTask` task (command line and task registration); GodPotato download or run; processes with a reported hash | Treat the server as an incident, as for `SIGNALS_FOUND`. |
+| Strong | Payload marker strings in the `w3wp.exe` tree; `set /a` canary or `o_` output file under `w3wp.exe`; commands that read the ASP.NET machine keys; `w3wp.exe` starting a download tool; `w3wp.exe` starting `MSBuild.exe`, `notepad.exe` or the Autohunt worm's loader, or `MSBuild.exe` running a `DeviceHealth_` project; `w3wp.exe` compiling outside `Temporary ASP.NET Files`; `_vti_` web shell; post-exploitation files (`o_` + 6 characters + `.txt`, the fake Edge task scripts, GodPotato); fake `MicrosoftEdgeUpdateTask` task (command line and task registration); the Autohunt worm's `WinDefUpd` tasks; GodPotato download or run; processes with a reported hash | Treat the server as an incident, as for `SIGNALS_FOUND`. |
 | Medium | `w3wp.exe` starting `vbc.exe`; `w3wp.exe` starting a shell or recon tool; any other unusual `w3wp.exe` child; Invoke-ConPtyShell, NukeRAT or Cygwin on disk | Check it, as for `REVIEW`. Some applications do this legitimately. |
 | Lead | Reported IP addresses and domains | Addresses change hands; confirm with other evidence. |
 
@@ -98,7 +98,7 @@ not "clean":
 - File rules: Sysmon event 11 or an EDR. They match files being created, not deleted.
 - IP rule: Sysmon event 3, an EDR, or a network source for Sentinel's ASIM.
 - DNS rule: Sysmon event 22, an EDR, or a DNS source for Sentinel's ASIM.
-- Task rule (4698): "Audit Other Object Access Events" turned on.
+- Task rules (4698): "Audit Other Object Access Events" turned on.
 - Hash rule: Sysmon set to record SHA256. It matches a process's own executable, so
   only the reported executables can match; search for the scripts, the web shell and
   the data files by hash in your EDR's file inventory.
@@ -107,6 +107,9 @@ Microsoft Defender Antivirus blocks some of this activity before it runs: in our
 `NEMESIIS-CMD-BEGIN` marker command and the `certutil` GodPotato download. Sysmon then records
 no process, but Security 4688 does, so on servers with Defender keep 4688 with command lines on,
 and check Defender's own detections as well.
+
+Signs that an attacker kept a server after patching are files and accounts, not events,
+so no rule covers them: check by hand the items graded `check` in `references/indicators.md`.
 
 ## Our validation approach
 
@@ -158,6 +161,11 @@ host, and we never send exploit traffic to prove a point.
      matched exactly the planted events it should; none matched the near misses (the
      real Edge tasks, lower-case `nemesiis`, `_vti_` with five hex characters) or the
      normal traffic; a normal page compile hit only the medium `vbc.exe` rule.
+   - The rules added on 2026-12-16, on that lab server the same day: stand-ins for the
+     machine-key commands, the new markers, the payload launchers and the worm's tasks,
+     with near misses (`findstr` for `password`, MSBuild outside IIS, a `WinDefUpdate`
+     task). Every rule in all four forms matched exactly what was planted, and the host
+     check reported each planted signal and none of the near misses.
    - Not yet proven on real events: the IP and hash rules (that would need real
      attacker traffic or malware), and the rules inside real Defender XDR, Sentinel
      or Splunk. The KQL and SPL ran over the lab events in the Kusto emulator and in

@@ -3,5 +3,7 @@
 // Case-sensitive, as published, so the pack's own lower-case nemesiis_* scripts do not trigger it.
 imProcessCreate
 | where (ActingProcessName endswith @"\w3wp.exe"
-         and (TargetProcessCommandLine contains_cs "NEMESIIS" or TargetProcessCommandLine contains_cs "__NEM_"))
-    or ActingProcessCommandLine contains_cs "NEMESIIS" or ActingProcessCommandLine contains_cs "__NEM_"
+         and (TargetProcessCommandLine contains_cs "NEMESIIS" or TargetProcessCommandLine contains_cs "__NEM_" or TargetProcessCommandLine contains_cs "KH-END"
+              or TargetProcessCommandLine contains_cs "ENDNMSS" or TargetProcessCommandLine contains_cs "NMSXMARK"))
+    or ActingProcessCommandLine contains_cs "NEMESIIS" or ActingProcessCommandLine contains_cs "__NEM_" or ActingProcessCommandLine contains_cs "KH-END"
+    or ActingProcessCommandLine contains_cs "ENDNMSS" or ActingProcessCommandLine contains_cs "NMSXMARK"

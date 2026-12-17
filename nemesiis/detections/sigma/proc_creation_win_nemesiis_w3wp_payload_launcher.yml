@@ -1,0 +1,43 @@
+title: NemesIIS - IIS Worker Process Starts MSBuild, Notepad or the Autohunt Loader
+id: 5ca54f8a-ba18-4943-a800-e06c03eef583
+status: experimental
+description: |
+  Detects how payloads were launched after NemesIIS (CVE-2026-142748) exploitation:
+  w3wp.exe starting MSBuild.exe (the Sorry ransomware loader) or notepad.exe (which hosted
+  the Weaxor payload in memory), w3wp.exe starting the NemesIIS Autohunt worm's loader
+  (iis.exe, iisadmin.exe, iisadmin.exe.exe), and MSBuild.exe building a project under
+  C:\ProgramData\DeviceHealth_, the Sorry ransomware staging folder.
+  Pack grading: strong (host check: SIGNALS_FOUND).
+references:
+  - https://unit42.paloaltonetworks.com/nemesiis-cve-2026-142748/
+  - https://fieldeffect.com/blog/mass-exploitation-nemesiis-cve-2026-142748
+  - https://www.huntress.com/blog/nemesiis-exploitation-iis-aspnet
+  - https://www.microsoft.com/en-us/security/blog/2026/12/11/critical-asp-net-iis-vulnerabilities-exploitation-mitigation-microsoft-defender-guidance/
+author: Protos Labs
+date: 2026-12-16
+tags:
+  - attack.execution
+  - attack.t1127.001
+  - attack.stealth
+  - attack.t1036.005
+  - cve.2026-142748
+  - detection.emerging-threats
+logsource:
+  category: process_creation
+  product: windows
+detection:
+  selection_child:
+    ParentImage|endswith: '\w3wp.exe'
+    Image|endswith:
+      - '\msbuild.exe'
+      - '\notepad.exe'
+      - '\iis.exe'
+      - '\iisadmin.exe'
+      - '\iisadmin.exe.exe'
+  selection_devicehealth:
+    Image|endswith: '\msbuild.exe'
+    CommandLine|contains: '\ProgramData\DeviceHealth_'
+  condition: 1 of selection_*
+falsepositives:
+  - Unknown
+level: high

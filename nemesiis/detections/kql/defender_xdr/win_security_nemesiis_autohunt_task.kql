@@ -1,0 +1,6 @@
+// NemesIIS - Autohunt worm scheduled task registered (strong)
+// Sigma: bf99e43a-d1d4-4a3e-a282-9dfa81071487 (Security 4698; here the Defender equivalent)
+DeviceEvents
+| where ActionType == "ScheduledTaskCreated"
+| extend TaskName = tostring(AdditionalFields.TaskName)
+| where TaskName matches regex @"(?i)\\WinDefUpd(Boot)?$"

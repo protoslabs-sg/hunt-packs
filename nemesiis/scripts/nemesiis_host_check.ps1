@@ -11,8 +11,8 @@
     - which IIS applications run classic ASP.NET
     - whether machine keys are fixed in configuration (replace them if compromise is suspected)
     - compromise signals: suspicious scheduled tasks, processes started by w3wp.exe
-      (from Sysmon or Security 4688 logs), attacker tools on disk, marker strings in
-      compiled ASP.NET assemblies
+      (from Sysmon or Security 4688 logs) including commands that read the machine keys,
+      attacker tools on disk, marker strings in compiled ASP.NET assemblies
   Windows PowerShell 5.1, no modules required.
 
 .EXAMPLE
@@ -154,7 +154,10 @@ $r.fixed_machine_keys_in = $keyFiles
 if ($keyFiles.Count) { Add-Finding 'info' 'INFO' 'Machine keys are fixed in configuration' "Replace them if compromise is suspected; stolen keys keep working after patching. Files: $($keyFiles -join ', ')" }
 
 # --- Compromise signals ---------------------------------------------------------
-$tasks = @(Get-ScheduledTask -ErrorAction SilentlyContinue | Where-Object TaskName -match '^MicrosoftEdgeUpdateTask[0-9A-Fa-f]{4}$')
+# The fake Edge update task, the Autohunt worm's tasks, and tasks that run MSBuild (how the Sorry ransomware starts).
+$tasks = @(Get-ScheduledTask -ErrorAction SilentlyContinue | Where-Object {
+  $_.TaskName -match '^MicrosoftEdgeUpdateTask[0-9A-Fa-f]{4}$' -or $_.TaskName -in 'WinDefUpd', 'WinDefUpdBoot' -or
+  ($_.Actions | Where-Object { $_.Execute -match '(^|\\)msbuild\.exe"?$' }) })
 $r.suspicious_tasks = @($tasks | ForEach-Object { [pscustomobject]@{ name = $_.TaskName; path = $_.TaskPath; author = $_.Author; actions = (($_.Actions | ForEach-Object { "$($_.Execute) $($_.Arguments)".Trim() }) -join ' | ') } })
 foreach ($t in $r.suspicious_tasks) { Add-Finding 'compromise' 'HIGH' "Scheduled task $($t.name)" $t.actions }
 
@@ -176,7 +179,7 @@ if (Get-WinEvent -ListLog $sysmonLog -ErrorAction SilentlyContinue) {
   $xp = "*[System[EventID=1 and TimeCreated[timediff(@SystemTime) <= $ms]]] and *[EventData[" + (($w3 | ForEach-Object { "Data[@Name='ParentImage']='$_'" }) -join ' or ') + "]]"
   foreach ($e in Query-Events $sysmonLog $xp) {
     $h = Get-Data $e
-    $children += [pscustomobject]@{ time = $e.TimeCreated.ToString('s'); image = $h.Image; user = $h.User; command_line = $h.CommandLine }
+    $children += [pscustomobject]@{ time = $e.TimeCreated.ToString('s'); image = $h.Image; user = $h.User; command_line = $h.CommandLine; log = 'sysmon'; paired = $false }
   }
 }
 # Use 4688 as well when it exists: a Sysmon config may not log process creation.
@@ -189,7 +192,7 @@ if ($any4688) {
     $xp = "$base and *[EventData[" + (($w3 | ForEach-Object { "Data[@Name='ParentProcessName']='$_'" }) -join ' or ') + "]]"
     foreach ($e in Query-Events 'Security' $xp) {
       $h = Get-Data $e
-      $children += [pscustomobject]@{ time = $e.TimeCreated.ToString('s'); image = $h.NewProcessName; user = $h.SubjectUserName; command_line = $h.CommandLine }
+      $children += [pscustomobject]@{ time = $e.TimeCreated.ToString('s'); image = $h.NewProcessName; user = $h.SubjectUserName; command_line = $h.CommandLine; log = '4688'; paired = $false }
     }
   } else {
     # Server 2012 / 2012 R2 events have no parent name: match the creator's process id to a w3wp.exe start.
@@ -202,18 +205,22 @@ if ($any4688) {
       $xp = "$base and *[EventData[" + (($batch | ForEach-Object { "Data[@Name='ProcessId']='$_'" }) -join ' or ') + "]]"
       foreach ($e in Query-Events 'Security' $xp) {
         $h = Get-Data $e
-        $children += [pscustomobject]@{ time = $e.TimeCreated.ToString('s'); image = $h.NewProcessName; user = $h.SubjectUserName; command_line = $h.CommandLine }
+        $children += [pscustomobject]@{ time = $e.TimeCreated.ToString('s'); image = $h.NewProcessName; user = $h.SubjectUserName; command_line = $h.CommandLine; log = '4688'; paired = $false }
       }
     }
   }
 }
-# With both logs on, one process start appears in each; keep one copy (events within 5 seconds, same program).
+# With both logs on, one process start appears in each; keep one copy: a start from the other log, same program,
+# within 5 seconds, with the same command line (or none logged). Attack scripts run several commands seconds apart,
+# so matching on time and program alone would merge separate commands and lose their command lines.
 if ($sources.Count -gt 1) {
   $kept = @()
   foreach ($c in $children | Sort-Object time) {
     $leaf = if ($c.image) { Split-Path $c.image -Leaf } else { '' }
-    $dup = $kept | Where-Object { $_.image -and (Split-Path $_.image -Leaf) -eq $leaf -and [Math]::Abs(([datetime]$_.time - [datetime]$c.time).TotalSeconds) -le 5 } | Select-Object -First 1
-    if ($dup) { if (-not $dup.command_line -and $c.command_line) { $dup.command_line = $c.command_line } } else { $kept += $c }
+    $dup = $kept | Where-Object { -not $_.paired -and $_.log -ne $c.log -and $_.image -and (Split-Path $_.image -Leaf) -eq $leaf -and
+      [Math]::Abs(([datetime]$_.time - [datetime]$c.time).TotalSeconds) -le 5 -and
+      (-not $_.command_line -or -not $c.command_line -or "$($_.command_line)".Trim() -eq "$($c.command_line)".Trim()) } | Select-Object -First 1
+    if ($dup) { $dup.paired = $true; if (-not $dup.command_line -and $c.command_line) { $dup.command_line = $c.command_line } } else { $kept += $c }
   }
   $children = $kept
 }
@@ -226,12 +233,14 @@ $normal = 'csc.exe', 'vbc.exe', 'conhost.exe', 'cvtres.exe', 'werfault.exe'
 # a download tool started by w3wp.exe is how GodPotato arrives, so it is rated high.
 $downloaders = 'certutil.exe', 'bitsadmin.exe', 'curl.exe'
 $shells = 'cmd.exe', 'powershell.exe', 'pwsh.exe', 'whoami.exe', 'rundll32.exe', 'mshta.exe', 'net.exe', 'net1.exe', 'schtasks.exe', 'wscript.exe', 'cscript.exe', 'regsvr32.exe', 'bash.exe'
+# How ransomware and the Autohunt worm were launched from w3wp.exe: rated high.
+$payloads = 'msbuild.exe', 'notepad.exe', 'iis.exe', 'iisadmin.exe', 'iisadmin.exe.exe'
 $classified = foreach ($c in $children) {
   $leaf = if ($c.image) { (Split-Path $c.image -Leaf).ToLower() } else { '(unknown)' }
   $kind = if ('csc.exe', 'vbc.exe' -contains $leaf) {
     if (-not $c.command_line) { 'compiler (command line not logged)' }
     elseif ($c.command_line -match 'Temporary ASP\.NET Files') { 'compiler (page compile)' } else { 'compiler, unusual command line' }
-  } elseif ($normal -contains $leaf) { 'normal helper' } elseif ($downloaders -contains $leaf) { 'download tool' } elseif ($shells -contains $leaf) { 'shell or recon tool' } else { 'other' }
+  } elseif ($normal -contains $leaf) { 'normal helper' } elseif ($downloaders -contains $leaf) { 'download tool' } elseif ($shells -contains $leaf) { 'shell or recon tool' } elseif ($payloads -contains $leaf) { 'payload launcher' } else { 'other' }
   [pscustomobject]@{ time = $c.time; process = $leaf; kind = $kind; user = $c.user; command_line = $c.command_line }
 }
 $classified = @($classified)
@@ -242,8 +251,10 @@ elseif ($coverage -and $coverage -gt $since) { Add-Finding 'info' 'INFO' "Proces
 foreach ($c in $classified | Where-Object kind -eq 'download tool') { Add-Finding 'compromise' 'HIGH' "w3wp.exe started $($c.process) at $($c.time)" $c.command_line }
 foreach ($c in $classified | Where-Object kind -eq 'shell or recon tool') { Add-Finding 'compromise' 'MEDIUM' "w3wp.exe started $($c.process) at $($c.time)" "Some legacy apps do this; read the command line. $($c.command_line)" }
 foreach ($c in $classified | Where-Object kind -eq 'compiler, unusual command line') { Add-Finding 'compromise' 'HIGH' "w3wp.exe started $($c.process) with an unusual command line at $($c.time)" $c.command_line }
+foreach ($c in $classified | Where-Object kind -eq 'payload launcher') { Add-Finding 'compromise' 'HIGH' "w3wp.exe started $($c.process) at $($c.time)" "Used to launch ransomware and the Autohunt worm. $($c.command_line)" }
 foreach ($c in $classified | Where-Object kind -eq 'other') { Add-Finding 'compromise' 'MEDIUM' "w3wp.exe started $($c.process) at $($c.time)" "Not a normal ASP.NET child; check it. $($c.command_line)" }
-foreach ($c in $classified | Where-Object { $_.command_line -match 'NEMESIIS|__NEM_' }) { Add-Finding 'compromise' 'HIGH' 'NemesIIS marker in a w3wp.exe child command line' $c.command_line }
+foreach ($c in $classified | Where-Object { $_.command_line -match 'NEMESIIS|__NEM_|KH-END|ENDNMSS|NMSXMARK' }) { Add-Finding 'compromise' 'HIGH' 'NemesIIS marker in a w3wp.exe child command line' $c.command_line }
+foreach ($c in $classified | Where-Object { $_.command_line -match 'AutoGenKeys|findstr.*machineKey|appcmd.*machineKey' }) { Add-Finding 'compromise' 'HIGH' 'w3wp.exe child read the ASP.NET machine keys' "Replace the machine keys: stolen keys keep working after patching. $($c.command_line)" }
 $vbcTimes = @($classified | Where-Object process -eq 'vbc.exe' | ForEach-Object time)
 if ($vbcTimes.Count) {
   if ($appsParsed -and -not ($apps | Where-Object { $_.has_vb -or $_.kind -like 'unknown*' })) { Add-Finding 'compromise' 'HIGH' "w3wp.exe started vbc.exe $($vbcTimes.Count) time(s) but no VB.NET code was found" "Times: $($vbcTimes -join ', ')" }

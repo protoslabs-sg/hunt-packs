@@ -1,0 +1,7 @@
+// NemesIIS - commands that read ASP.NET machine keys (strong)
+// Sigma: 9557b300-b4c3-41c8-b8d7-f25e664fddcd
+// Any process, not only the w3wp.exe tree: the same commands run from web shells and later stages.
+DeviceProcessEvents
+| where ProcessCommandLine contains "AutoGenKeys"
+    or (ProcessCommandLine contains "findstr" and ProcessCommandLine contains "machineKey")
+    or (ProcessCommandLine contains "appcmd" and ProcessCommandLine contains "machineKey")
