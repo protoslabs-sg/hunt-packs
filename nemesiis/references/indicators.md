@@ -1,20 +1,29 @@
-# NemesIIS / CVE-2026-105519 facts and indicators
+# NemesIIS and related IIS vulnerabilities: facts and indicators
 
-Checked against the sources below on 2026-12-13, and again on 2026-12-16 for reports
-published since. Anything not listed here was not confirmed, or does not help find a
+Checked against the sources below on 2026-12-13, again on 2026-12-16 for reports
+published since, and on 2026-12-21 for the two related Windows vulnerabilities. Anything not listed here was not confirmed, or does not help find a
 compromised server, and is deliberately left out.
 
 ## Vulnerabilities
 
-| | CVE-2026-142748 (NemesIIS) | CVE-2026-105519 |
-|---|---|---|
-| What | Pre-authentication remote code execution in ASP.NET on .NET Framework (code injection in the runtime compilation pipeline, CWE-94) | Crafted cookieless path and query sequences bypass application access restrictions (CWE-41); can lead to code execution in some configurations |
-| Score | CVSS 3.1 9.8 (Microsoft) | CVSS 3.1 8.1 |
-| Fixed | December 8 2026 security updates | December 10 2026 out-of-band update |
-| CISA KEV | Added December 9 2026; known ransomware use | Added December 10 2026 |
-| Affected .NET | 3.5 and 4.6.2 to 4.8.1 | |
-| Not affected | .NET Core and .NET 5+ | |
-| No update listed | Windows Server 2012 and 2012 R2 | |
+| | CVE-2026-142748 (NemesIIS) | CVE-2026-105519 | CVE-2026-145705 (IIS2Bleed) |
+|---|---|---|---|
+| What | Pre-authentication remote code execution in ASP.NET on .NET Framework (code injection in the runtime compilation pipeline, CWE-94) | Crafted cookieless path and query sequences bypass application access restrictions (CWE-41); can lead to code execution in some configurations | Out-of-bounds read in HTTP.sys on HTTP/2 and HTTP/3 range requests (CWE-125); leaks memory, including files up to 256 KB such as `web.config` |
+| Score | CVSS 3.1 9.8 (Microsoft) | CVSS 3.1 8.1 | CVSS 3.1 7.5 (Microsoft); researchers rate the chain to code execution 9.8 |
+| Component | .NET Framework | Windows (IIS) | Windows (HTTP.sys): any HTTP/2 or HTTP/3 listener, not only IIS |
+| Needs | Classic ASP.NET | Forms authentication or URL-based authorization (Microsoft); CISA and CERT-EU say Forms authentication with configuration-based access rules | HTTP/2 or HTTP/3 on (HTTP/2 is on by default for HTTPS). Code execution needs machine keys fixed in `web.config`; auto-generated keys do not leak |
+| Fixed | December 8 2026 .NET security updates | December 10 2026 out-of-band Windows update | December 8 2026 Windows update |
+| CISA KEV | Added December 9 2026; known ransomware use | Added December 10 2026 | Added December 16 2026 |
+| Exploited | Yes, widely | Yes (Microsoft); no actor or campaign published | Yes, per Microsoft from December 16; no details published |
+| Affected .NET | 3.5 and 4.6.2 to 4.8.1 | | |
+| Not affected | .NET Core and .NET 5+ | | HTTP/1.1-only listeners |
+| No update listed | Windows Server 2012 and 2012 R2 | Windows Server 2012 and 2012 R2 | Windows Server 2016, 2012 and 2012 R2 (not listed is not the same as not affected; the researchers did not examine them) |
+
+The three are separate fixes: the December 10 Windows update does not include the .NET
+update, and each needs its own install (Microsoft). One restart after installing both
+covers both; restarting IIS or recycling app pools is not enough. No source reports them
+chained or used by the same campaign; Microsoft found CVE-2026-105519 while investigating
+NemesIIS exploitation, and CERT-EU groups all three in one advisory.
 
 ## Updates (from Microsoft's table)
 
@@ -25,8 +34,25 @@ compromised server, and is deliberately left out.
 - Server 2019, .NET 3.5 and 4.6.2 to 4.7.2: KB5137290 (TrustedSec)
 - Server 2016, .NET 4.8: KB5137295 (TrustedSec)
 - Server 2016, .NET 3.5 and 4.6.2 to 4.7.2: KB5134786 (TrustedSec)
-- CVE-2026-105519, Server 2025: KB5143580
 - Every other OS / .NET combination: Microsoft Security Update Guide
+
+Windows updates for CVE-2026-105519 and CVE-2026-145705 are cumulative, so any later
+monthly Windows update also carries the fix: check the Windows build (`build.UBR`), not
+the update number. First fixed builds (Microsoft):
+
+| OS | CVE-2026-105519 | CVE-2026-145705 |
+|---|---|---|
+| Server 2025 | KB5143580, 26100.34034 | KB5134635, 26100.34029 |
+| Server 2022 | KB5143584, 20348.6019 | KB5133464, 20348.6016 |
+| Server 2019 | KB5143582, 17763.9625 | KB5134640, 17763.9623 |
+| Server 2016 | KB5143581, 14393.9784 | not listed |
+
+IIS2Bleed workaround until patched (CERT-EU, researchers): set `EnableHttp2Tls`,
+`EnableHttp2Cleartext` and `EnableHttp3` to 0 (REG_DWORD) under
+`HKLM\SYSTEM\CurrentControlSet\Services\HTTP\Parameters` and restart. It applies to the
+whole server and breaks HTTP/2-only clients such as gRPC. Replace machine keys only after
+patching: keys replaced on an unpatched server can be read again. Microsoft names no
+configuration workaround for CVE-2026-105519, only network restrictions or a WAF.
 
 ## Behaviour on a compromised host
 
@@ -50,7 +76,20 @@ compromised server, and is deliberately left out.
 | `preStartInitList.web` in `Temporary ASP.NET Files` naming an assembly the application does not ship | check | Loads attacker code on every app pool start, with no task, service or Run key (Unit 42). ASP.NET also writes this file for applications with start-up code, so compare it with the application's `bin` folder |
 | A new hidden local administrator, such as `nmsadm` or `svc_iis` + 6 hex characters, with RDP or WinRM turned on | check | Unit 42 (`nmsadm`), Acronis and Field Effect (`svc_iis`) |
 
-## Network indicators and hashes (Huntress, updated 2026-12-12)
+## Related vulnerabilities: no IOCs, what to look for
+
+No IP addresses, domains or hashes have been published for CVE-2026-105519 or
+CVE-2026-145705; those in Microsoft's and other reports are NemesIIS indicators. After
+either, an attacker does what "Behaviour on a compromised host" describes, so the same
+hunt applies.
+
+| Indicator | Strength | Note |
+|---|---|---|
+| IIS log: cookieless markers `(X(` (also `(S(`, `(A(`, `(F(` on sites that never use cookieless sessions), `/..?`, `%2e%2e`, or `WebResource.axd`, in `cs-uri-stem` or `cs-uri-query` | check | CVE-2026-105519 attempts. Microsoft's own pattern; it says `WebResource.axd` matches only one exploit shape |
+| IIS log: status 200 on a protected path with no user (`cs-username` = `-`), or a 302/401/403 then a 200 on a variant of the same path from the same client | check | What a working CVE-2026-105519 bypass looks like (Sherlock Forensics, Equixly). Microsoft says it leaves no evidence on disk |
+| IIS log: 404s on 8.3 short names (`~` in the path, such as `WEB~1.CON`) followed by 206 responses to the same client | check | IIS2Bleed reading `web.config`. Short-name 404s alone also come from ordinary scanners (iis2bleed.com, Kudelski) |
+| Bugchecks `0x3B` or `0x12E` (INVALID_MDL_RANGE), repeated | check | IIS2Bleed crashing HTTP.sys (iis2bleed.com, Talos). No event log or HTTPERR entry is documented |
+
 
 Published by Huntress from NemesIIS intrusions. Addresses change hands quickly; treat them as leads, not proof.
 
@@ -151,6 +190,15 @@ points to Defender Vulnerability Management or update-management tools. Public
 - Huntress (updated 2026-12-15): https://www.huntress.com/blog/nemesiis-exploitation-iis-aspnet
 - TrustedSec: https://trustedsec.com/blog/nemesiis-detection-and-response
 - GodPotato: https://github.com/BeichenDream/GodPotato
+- MSRC customer guidance for CVE-2026-105519, 2026-12-10 (revised 2026-12-12): https://www.microsoft.com/en-us/msrc/blog/2026/12/customer-guidance-for-the-out-of-band-iis-security-update-cve-2026-105519
+- Microsoft Security Update Guide, CVE-2026-145705 (revised 2026-12-16): https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-145705
+- KB5143580, KB5143584, KB5143582, KB5143581, KB5133464, KB5134640, KB5134635: https://support.microsoft.com/help/<number>
+- CERT-EU advisory 2026-024: https://www.cert.europa.eu/publications/security-advisories/2026-024/
+- iis2bleed.com (the researchers): https://iis2bleed.com
+- Kudelski Security: https://kudelskisecurity.com/research/iis2bleed
+- Talos: https://blog.talosintelligence.com/cve-2026-142748-nemesiis-exploitation/
+- Equixly, 2026-12-11: https://equixly.com/blog/2026/12/11/cve-2026-105519-an-iis-path-trick-that-walks-past-asp-net-access-rules/
+- Sherlock Forensics: https://www.sherlockforensics.com/blog/cve-2026-105519-iis-forms-authentication-bypass-forensics.html
 - Rapid7 (updated 2026-12-11): https://www.rapid7.com/blog/post/etr-nemesiis-cve-2026-142748-critical-unauthenticated-remote-code-execution-in-microsoft-net-framework/
 - Zscaler, 2026-12-09: https://www.zscaler.com/blogs/security-research/cve-2026-142748-pre-authentication-remote-code-execution-iis-and-asp-net
 - Kaseya (updated 2026-12-11): https://www.kaseya.com/blog/nemes-iis-cve-2026-142748-active-exploitation-of-iis-servers-running-asp-net/

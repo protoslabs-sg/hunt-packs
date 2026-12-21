@@ -1,13 +1,16 @@
 <#
 .SYNOPSIS
-  Read-only host check for NemesIIS (CVE-2026-142748) and CVE-2026-105519 on an IIS server.
+  Read-only host check for NemesIIS (CVE-2026-142748) and the related IIS vulnerabilities
+  CVE-2026-105519 and CVE-2026-145705 (IIS2Bleed) on an IIS server.
 
 .DESCRIPTION
   Run as Administrator on each IIS server. Changes nothing (reading files can update
   their last-access time; take a forensic image first if the server may go to court).
   Reports:
     - Windows, IIS and .NET Framework versions, and whether the update listed for them is installed
+      (for the two Windows vulnerabilities, whether Windows is at or past the fixed build)
     - whether a restart is still needed
+    - whether HTTP/2 or HTTP/3 is on, which IIS2Bleed needs
     - which IIS applications run classic ASP.NET
     - whether machine keys are fixed in configuration (replace them if compromise is suspected)
     - compromise signals: suspicious scheduled tasks, processes started by w3wp.exe
@@ -44,6 +47,8 @@ $build = [int]$os.BuildNumber
 $boot = $os.LastBootUpTime
 $r.os = $os.Caption
 $r.os_build = $build
+$ubr = [int](Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion' -ErrorAction SilentlyContinue).UBR
+$r.os_ubr = $ubr
 $r.last_boot = $boot.ToString('s')
 $inet = Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\InetStp' -ErrorAction SilentlyContinue
 $r.iis = if ($inet) { $inet.VersionString } else { $null }
@@ -56,10 +61,16 @@ $hotfixes = @(Get-HotFix -ErrorAction SilentlyContinue)
 $isServer = $os.ProductType -ne 1
 $osName = if (-not $isServer) { "Windows client build $build" } else { switch ($build) { 26100 { 'Server 2025' } 20348 { 'Server 2022' } 17763 { 'Server 2019' } 14393 { 'Server 2016' } 9600 { 'Server 2012 R2' } 9200 { 'Server 2012' } default { "build $build" } } }
 $r.os_family = $osName
-$kb = @{ '142748' = $null; '105519' = $null }
+$kb = @{ '142748' = $null }
 if (-not $isServer) { }
-elseif ($build -eq 26100) { $kb['142748'] = 'KB5137282'; $kb['105519'] = 'KB5143580' }
+elseif ($build -eq 26100) { $kb['142748'] = 'KB5137282' }
 elseif ($build -eq 20348) { $kb['142748'] = if ($r.dotnet -eq '4.8.1') { 'KB5137284' } else { 'KB5137287' } }
+# The two Windows vulnerabilities are fixed in cumulative Windows updates: any later monthly update
+# also carries the fix, so compare the running build (build.UBR) with the first fixed build.
+$osFix = @{
+  '105519' = @{ 26100 = 'KB5143580', 34034; 20348 = 'KB5143584', 6019; 17763 = 'KB5143582', 9625; 14393 = 'KB5143581', 9784 }
+  '145705' = @{ 26100 = 'KB5134635', 34029; 20348 = 'KB5133464', 6016; 17763 = 'KB5134640', 9623 }
+}
 
 $pending = (Test-Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Component Based Servicing\RebootPending') -or
            (Test-Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update\RebootRequired')
@@ -76,11 +87,22 @@ function Get-PatchState($cve) {
   $state = if ($pending -or ($on -and $on -gt $boot.Date)) { 'PATCHED_RESTART_NEEDED' } else { 'PATCHED' }
   [pscustomobject]@{ kb = $id; state = $state; installed_on = if ($on) { $on.ToString('yyyy-MM-dd') } else { $null }; same_day_as_boot = [bool]($on -and $on -eq $boot.Date) }
 }
+function Get-OsPatchState($cve) {
+  if (-not $isServer) { return [pscustomobject]@{ kb = $null; state = 'CHECK_MSRC'; fixed_build = $null } }
+  $f = $osFix[$cve][$build]
+  if (-not $f) { return [pscustomobject]@{ kb = $null; state = 'NO_FIX_LISTED'; fixed_build = $null } }
+  $fixed = "$build.$($f[1])"
+  $state = if ($ubr -lt $f[1]) { 'BELOW_FIXED_BUILD' } elseif ($pending) { 'PATCHED_RESTART_NEEDED' } else { 'PATCHED' }
+  [pscustomobject]@{ kb = $f[0]; state = $state; fixed_build = $fixed }
+}
 $r.cve_2026_142748 = Get-PatchState '142748'
-$r.cve_2026_105519 = Get-PatchState '105519'
-foreach ($c in @(@('CVE-2026-142748', $r.cve_2026_142748), @('CVE-2026-105519', $r.cve_2026_105519))) {
+$r.cve_2026_105519 = Get-OsPatchState '105519'
+$r.cve_2026_145705 = Get-OsPatchState '145705'
+foreach ($c in @(@('CVE-2026-142748', $r.cve_2026_142748), @('CVE-2026-105519', $r.cve_2026_105519), @('CVE-2026-145705 (IIS2Bleed)', $r.cve_2026_145705))) {
   $name = $c[0]; $p = $c[1]
   switch ($p.state) {
+    'BELOW_FIXED_BUILD' { Add-Finding 'patch' 'HIGH' "${name}: Windows build $build.$ubr is below the fixed build $($p.fixed_build)" "Install $($p.kb) or any later monthly Windows update, then restart$(if ($pending) { ' (a restart is already pending: it may be for this update)' })" }
+    'NO_FIX_LISTED' { Add-Finding 'patch' 'INFO' "${name}: Microsoft lists no update for $osName" 'Not listed is not the same as not affected: see references/indicators.md' }
     'KB_NOT_FOUND' { Add-Finding 'patch' 'HIGH' "$name update $($p.kb) not found" "$osName, .NET $($r.dotnet). Not installed, or replaced by a later .NET update: confirm in your patch tool or the Security Update Guide" }
     'NO_FIX' { Add-Finding 'patch' 'HIGH' "${name}: no update listed for $osName" 'Take the server off the internet or migrate the app' }
     'PATCHED_RESTART_NEEDED' { Add-Finding 'patch' 'HIGH' "$name update $($p.kb) installed but a restart is still needed" 'Restart the server (the pending restart may be for another update; restart anyway)' }
@@ -152,6 +174,17 @@ foreach ($f in $cfgFiles | Where-Object { Test-Path $_ }) {
 }
 $r.fixed_machine_keys_in = $keyFiles
 if ($keyFiles.Count) { Add-Finding 'info' 'INFO' 'Machine keys are fixed in configuration' "Replace them if compromise is suspected; stolen keys keep working after patching. Files: $($keyFiles -join ', ')" }
+
+# --- HTTP.sys protocols (IIS2Bleed needs HTTP/2 or HTTP/3) ------------------------
+# HTTP/2 over TLS is on unless EnableHttp2Tls is 0; cleartext HTTP/2 and HTTP/3 only when set to 1.
+$hp = Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Services\HTTP\Parameters' -ErrorAction SilentlyContinue
+$httpsBindings = @(if ($cfgText) { $ah.sites.site | ForEach-Object { $_.bindings.binding } | Where-Object protocol -eq 'https' | ForEach-Object bindingInformation })
+$r.http_sys = [ordered]@{ https_bindings = $httpsBindings; http2_tls = ($null -eq $hp.EnableHttp2Tls -or $hp.EnableHttp2Tls -ne 0); http2_cleartext = ($hp.EnableHttp2Cleartext -eq 1); http3 = ($hp.EnableHttp3 -eq 1) }
+$h2 = ($httpsBindings.Count -and $r.http_sys.http2_tls) -or $r.http_sys.http2_cleartext -or $r.http_sys.http3
+$r.http_sys.http2_or_http3_reachable = [bool]$h2
+if ($h2 -and $keyFiles.Count -and $r.cve_2026_145705.state -in 'BELOW_FIXED_BUILD', 'NO_FIX_LISTED') {
+  Add-Finding 'patch' 'HIGH' 'IIS2Bleed can read the fixed machine keys' "HTTP/2 or HTTP/3 is on and keys are fixed in $($keyFiles -join ', '). Install the Windows update (or turn HTTP/2 and HTTP/3 off), restart, then replace the keys: keys replaced before that can leak again"
+}
 
 # --- Compromise signals ---------------------------------------------------------
 # The fake Edge update task, the Autohunt worm's tasks, and tasks that run MSBuild (how the Sorry ransomware starts).
@@ -292,18 +325,21 @@ foreach ($c in $cyg) { Add-Finding 'compromise' 'MEDIUM' 'Cygwin installed' "$c 
 $classic = @($apps | Where-Object kind -like 'classic ASP.NET (affected*')
 $unknownApps = @($apps | Where-Object kind -like 'unknown*')
 function Get-Verdict($p) { if ($appsParsed -and -not $classic.Count -and -not $unknownApps.Count) { 'NO_CLASSIC_ASPNET_FOUND' } else { $p.state } }
-$r.patch_verdict = [ordered]@{ 'CVE-2026-142748' = Get-Verdict $r.cve_2026_142748; 'CVE-2026-105519' = Get-Verdict $r.cve_2026_105519 }
+# IIS2Bleed is in HTTP.sys, so it applies whatever the applications are.
+$r.patch_verdict = [ordered]@{ 'CVE-2026-142748' = Get-Verdict $r.cve_2026_142748; 'CVE-2026-105519' = Get-Verdict $r.cve_2026_105519; 'CVE-2026-145705' = $r.cve_2026_145705.state }
 $comp = @($r.findings | Where-Object category -eq 'compromise')
 $r.compromise_verdict = if ($comp | Where-Object severity -eq 'HIGH') { 'SIGNALS_FOUND' } elseif ($comp.Count) { 'REVIEW' } elseif (-not $source) { 'NOT_CHECKED' } else { 'NONE_FOUND' }
 
 if ($Json) { $r | ConvertTo-Json -Depth 5; exit }
 
 "Host            $($r.host)"
-"Windows         $($r.os) (build $build)"
+"Windows         $($r.os) (build $build.$ubr)"
 "IIS / .NET      $($r.iis) / .NET Framework $($r.dotnet) (release $rel)"
 "Last restart    $($r.last_boot)$(if ($pending) { '  (restart pending)' })"
 "CVE-2026-142748 $($r.cve_2026_142748.state) $($r.cve_2026_142748.kb) $($r.cve_2026_142748.installed_on)"
-"CVE-2026-105519 $($r.cve_2026_105519.state) $($r.cve_2026_105519.kb) $($r.cve_2026_105519.installed_on)"
+"CVE-2026-105519 $($r.cve_2026_105519.state) $($r.cve_2026_105519.kb) $(if ($r.cve_2026_105519.fixed_build) { "fixed in $($r.cve_2026_105519.fixed_build)" })"
+"CVE-2026-145705 $($r.cve_2026_145705.state) $($r.cve_2026_145705.kb) $(if ($r.cve_2026_145705.fixed_build) { "fixed in $($r.cve_2026_145705.fixed_build)" })"
+"HTTP/2 or 3     $(if ($h2) { 'reachable' } else { 'not reachable' }) (HTTPS bindings: $($httpsBindings.Count))"
 "Process logs    $($r.process_log_source)$(if ($coverage) { ", from $($coverage.ToString('s'))" })"
 ""
 "Applications"
@@ -315,5 +351,5 @@ if ($classified) { $classified | Group-Object process, kind | ForEach-Object { "
 "Findings"
 if ($r.findings) { $r.findings | ForEach-Object { "  [$($_.severity)] $($_.what)"; if ($_.detail) { "         $($_.detail)" } } } else { "  none" }
 ""
-"PATCH:      CVE-2026-142748 $($r.patch_verdict['CVE-2026-142748']); CVE-2026-105519 $($r.patch_verdict['CVE-2026-105519'])"
+"PATCH:      CVE-2026-142748 $($r.patch_verdict['CVE-2026-142748']); CVE-2026-105519 $($r.patch_verdict['CVE-2026-105519']); CVE-2026-145705 $($r.patch_verdict['CVE-2026-145705'])"
 "COMPROMISE: $($r.compromise_verdict)"
