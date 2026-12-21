@@ -1,14 +1,16 @@
 # NemesIIS rapid response pack
 
 Free tools to find, confirm and hunt exposure to **NemesIIS (CVE-2026-142748)**
-and **CVE-2026-105519**, the IIS / classic ASP.NET vulnerabilities exploited in
-December 2026. Built from the method we use at Protos Labs, packaged so you can
+and the related **CVE-2026-105519** and **CVE-2026-145705 (IIS2Bleed)**, the IIS /
+classic ASP.NET vulnerabilities exploited in December 2026. The two related ones are
+Windows fixes with no published IOCs: the pack checks their patch level and says what
+little they leave to look for. Built from the method we use at Protos Labs, packaged so you can
 run it without our platform.
 
 | Path | What it is |
 |---|---|
 | `scripts/nemesiis_check.py` | Remote exposure scanner. Python 3.8+, no dependencies. One ordinary `GET /` per target. |
-| `scripts/nemesiis_host_check.ps1` | Read-only host check, run on each IIS server: patch status, classic ASP.NET apps, machine keys, compromise signals. Windows PowerShell 5.1. |
+| `scripts/nemesiis_host_check.ps1` | Read-only host check, run on each IIS server: patch status, classic ASP.NET apps, machine keys, HTTP/2 and HTTP/3, compromise signals. Windows PowerShell 5.1. |
 | `SKILL.md` | The same method as an agent skill. Drop the folder into any agent that loads `SKILL.md` skills. |
 | `references/indicators.md` | Confirmed facts, updates and host indicators, with sources, plus our lab measurements. |
 | `detections/` | Hunting rules for your SIEM or EDR: Sigma, KQL for Microsoft Defender XDR and Microsoft Sentinel, and Splunk SPL. Built from `references/indicators.md` and the host check's process lists; graded like the host check where it looks for the same signal. |
@@ -48,9 +50,11 @@ Patch verdict, per CVE:
 | `PATCHED` | The update listed for this Windows / .NET version is installed and in effect. |
 | `PATCHED_RESTART_NEEDED` | Installed, but a restart is pending or has not happened since. |
 | `KB_NOT_FOUND` | Not installed, or replaced by a later .NET update. Confirm in your patch tool. |
+| `BELOW_FIXED_BUILD` | CVE-2026-105519 and IIS2Bleed: Windows is older than the first fixed build. These are judged by build, because any later monthly Windows update also carries the fix. |
 | `NO_FIX` | Microsoft lists no update for this Windows version. Isolate or migrate. |
+| `NO_FIX_LISTED` | CVE-2026-105519 and IIS2Bleed: Microsoft lists no update for this Windows version. Not listed is not the same as not affected. |
 | `CHECK_MSRC` | This pack's sources do not name the update for this combination. Look it up. |
-| `NO_CLASSIC_ASPNET_FOUND` | No IIS application on this server runs classic ASP.NET. |
+| `NO_CLASSIC_ASPNET_FOUND` | No IIS application on this server runs classic ASP.NET. Not used for IIS2Bleed, which is in HTTP.sys whatever the applications are. |
 
 Compromise verdict:
 
@@ -166,6 +170,11 @@ host, and we never send exploit traffic to prove a point.
      with near misses (`findstr` for `password`, MSBuild outside IIS, a `WinDefUpdate`
      task). Every rule in all four forms matched exactly what was planted, and the host
      check reported each planted signal and none of the near misses.
+   - The checks for the two related CVEs, on that lab server on 2026-12-21: each patch
+     state was reported correctly from the Windows build, one fixed and one not. With a
+     test copy standing in for an unpatched server, a test site bound to localhost with
+     made-up fixed keys and an HTTPS binding raised the IIS2Bleed key finding; with
+     HTTP/2 turned off, or without the HTTPS binding, it did not.
    - Not yet proven on real events: the IP and hash rules (that would need real
      attacker traffic or malware), and the rules inside real Defender XDR, Sentinel
      or Splunk. The KQL and SPL ran over the lab events in the Kusto emulator and in
